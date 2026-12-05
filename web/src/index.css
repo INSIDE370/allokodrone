@@ -1,65 +1,9 @@
 @import "tailwindcss";
 
-@font-face {
-  font-family: "Avenir";
-  src:
-    local("Avenir Book"),
-    local("Avenir"),
-    url("/fonts/Avenir-Book.woff2") format("woff2"),
-    url("/fonts/Avenir-Book.woff") format("woff"),
-    url("/fonts/Avenir-Book.ttf") format("truetype"),
-    url("/fonts/Avenir-Book.otf") format("opentype");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Avenir";
-  src:
-    local("Avenir Medium"),
-    local("Avenir Next Medium"),
-    url("/fonts/Avenir-Medium.woff2") format("woff2"),
-    url("/fonts/Avenir-Medium.woff") format("woff"),
-    url("/fonts/Avenir-Medium.ttf") format("truetype"),
-    url("/fonts/Avenir-Medium.otf") format("opentype");
-  font-weight: 500;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Avenir";
-  src:
-    local("Avenir Medium"),
-    local("Avenir Next Medium"),
-    url("/fonts/Avenir-Medium.woff2") format("woff2"),
-    url("/fonts/Avenir-Medium.woff") format("woff"),
-    url("/fonts/Avenir-Medium.ttf") format("truetype"),
-    url("/fonts/Avenir-Medium.otf") format("opentype");
-  font-weight: 600;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Avenir";
-  src:
-    local("Avenir Medium"),
-    local("Avenir Next Medium"),
-    url("/fonts/Avenir-Medium.woff2") format("woff2"),
-    url("/fonts/Avenir-Medium.woff") format("woff"),
-    url("/fonts/Avenir-Medium.ttf") format("truetype"),
-    url("/fonts/Avenir-Medium.otf") format("opentype");
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
-}
-
 @theme {
   /* Charte chic-street : orange · vert-noir · sable · ambre */
-  --font-display: "Avenir Next", "Avenir", "Nunito Sans", system-ui, sans-serif;
-  --font-sans: "Avenir Next", "Avenir", "Nunito Sans", system-ui, sans-serif;
+  --font-display: "Nunito Sans", "Avenir Next", "Avenir", system-ui, sans-serif;
+  --font-sans: "Nunito Sans", "Avenir Next", "Avenir", system-ui, sans-serif;
   --color-ink: #1e2719;
   --color-ink-soft: #7b7766;
   --color-paper: #f6eee0;
@@ -159,6 +103,33 @@ video {
   -webkit-text-stroke: 1.5px currentColor;
 }
 
+/* Titre « Noisy-le-Sec » (chic-street) */
+.cs-city {
+  font-size: clamp(52px, 13vw, 210px);
+  line-height: 0.88;
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: visible;
+}
+
+.cs-city__out {
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 1.5px var(--color-saffron);
+  paint-order: stroke fill;
+}
+
+@media (max-width: 640px) {
+  .cs-city {
+    font-size: clamp(40px, 14vw, 72px);
+    letter-spacing: -0.04em;
+  }
+
+  .cs-city__out {
+    -webkit-text-stroke-width: 1.25px;
+  }
+}
+
 .cs-k {
   font-size: 11px;
   font-weight: 700;
@@ -207,6 +178,47 @@ video {
   transition:
     background 0.3s,
     color 0.3s;
+}
+
+/* Header : Commander desktop only — ne pas laisser .cs-btn écraser le hide mobile */
+.cs-btn-header {
+  display: none !important;
+  padding: 14px 22px !important;
+}
+
+@media (min-width: 1024px) {
+  .cs-btn-header {
+    display: inline-flex !important;
+  }
+}
+
+.cs-header-bar {
+  gap: 10px;
+}
+
+.cs-header-actions {
+  gap: 8px;
+}
+
+.cs-menu-toggle {
+  display: inline-flex;
+  height: 44px;
+  width: 44px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  border: 1px solid rgba(245, 223, 188, 0.35);
+  color: var(--color-paper-2);
+  background: transparent;
+  font-size: 20px;
+  line-height: 1;
+}
+
+@media (min-width: 1024px) {
+  .cs-menu-toggle {
+    display: none !important;
+  }
 }
 
 .cs-btn:hover {
@@ -1617,7 +1629,7 @@ video {
   position: absolute;
   z-index: 2;
   bottom: 1rem;
-  left: 60%;
+  left: 0.75rem;
   display: grid;
   width: 82px;
   height: 82px;
@@ -1629,6 +1641,7 @@ video {
   font-size: 1.4rem;
   line-height: 1;
   transform: rotate(-10deg);
+  pointer-events: none;
 }
 
 .promo-card__content {
@@ -1724,7 +1737,7 @@ video {
   min-height: 48px;
   align-items: center;
   justify-content: center;
-  margin-top: 0.95rem;
+  margin-top: auto;
   padding: 0.55rem 2rem 0.55rem 0.45rem;
   border-radius: 11px;
   background: var(--promo-accent, #ff6a13);
@@ -1812,7 +1825,7 @@ video {
 .promo-card__dismiss {
   align-self: center;
   min-height: 44px;
-  margin: auto 0 0;
+  margin: 0.55rem 0 0;
   padding: 0.45rem 0.1rem 0;
   border: 0;
   background: transparent;
@@ -1872,9 +1885,12 @@ video {
 }
 
 .promo-card--mobile-preview .promo-card__discount {
-  top: 4rem;
-  bottom: auto;
-  left: 1rem;
+  top: auto;
+  bottom: 0.65rem;
+  left: 0.65rem;
+  width: 64px;
+  height: 64px;
+  font-size: 1.1rem;
 }
 
 .promo-card--mobile-preview .promo-card__logo {
@@ -2196,9 +2212,12 @@ video {
   }
 
   .promo-card__discount {
-    top: 4rem;
-    bottom: auto;
-    left: 1rem;
+    top: auto;
+    bottom: 0.65rem;
+    left: 0.65rem;
+    width: 64px;
+    height: 64px;
+    font-size: 1.1rem;
   }
 
   .promo-card__logo {
@@ -2302,6 +2321,7 @@ video {
 
 .promo-card--premium .promo-card__discount {
   top: auto;
+  right: auto;
   bottom: 1rem;
   left: 1rem;
 }
@@ -2326,7 +2346,6 @@ video {
 }
 
 .promo-card--premium .promo-card__price-row {
-  order: 1;
   align-items: flex-end;
   gap: 0.35rem;
   margin: 0;
@@ -2348,28 +2367,13 @@ video {
   font-size: 18px;
 }
 
-.promo-card--premium .promo-card__cta {
-  order: 2;
-  width: 100%;
-  min-height: 54px;
-  margin-top: 0.7rem;
-  padding-right: 2rem;
-  border-radius: 12px;
-  color: #1e0f08;
-  font-size: 0.8rem;
-  letter-spacing: 1px;
-  text-transform: uppercase;
-}
-
 .promo-card--premium .promo-card__title {
-  order: 3;
   margin: 0.65rem 0 0;
   color: #f6ebd9;
   font-size: 24px;
 }
 
 .promo-card--premium .promo-card__badge {
-  order: 4;
   width: fit-content;
   margin-top: 0.55rem;
   padding: 0.32rem 0.55rem;
@@ -2386,14 +2390,12 @@ video {
 }
 
 .promo-card--premium .promo-card__description {
-  order: 5;
   margin-top: 0.55rem;
   color: #f6ebd9;
   font-size: 14px;
 }
 
 .promo-card--premium .promo-card__urgency {
-  order: 6;
   margin-top: 0.45rem;
   color: #e8d7bc;
   font-size: 0.75rem;
@@ -2404,12 +2406,23 @@ video {
 }
 
 .promo-card--premium .promo-card__legal {
-  order: 7;
   color: #e8d7bc;
 }
 
+.promo-card--premium .promo-card__cta {
+  width: 100%;
+  min-height: 54px;
+  margin-top: auto;
+  padding-right: 2rem;
+  border-radius: 12px;
+  color: #1e0f08;
+  font-size: 0.8rem;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
 .promo-card--premium .promo-card__dismiss {
-  order: 8;
+  margin-top: 0.55rem;
   color: #e8d7bc;
 }
 
@@ -2425,6 +2438,14 @@ video {
   width: 100%;
   min-height: 140px;
   flex: initial;
+}
+
+.promo-card--mobile-preview.promo-card--premium .promo-card__discount {
+  bottom: 0.65rem;
+  left: 0.65rem;
+  width: 64px;
+  height: 64px;
+  font-size: 1.1rem;
 }
 
 .promo-card--mobile-preview.promo-card--premium .promo-card__content {
@@ -2461,6 +2482,14 @@ video {
     flex: initial;
   }
 
+  .promo-card--premium .promo-card__discount {
+    bottom: 0.65rem;
+    left: 0.65rem;
+    width: 64px;
+    height: 64px;
+    font-size: 1.1rem;
+  }
+
   .promo-card--premium .promo-card__content {
     grid-row: 2;
     width: 100%;
@@ -2482,6 +2511,6 @@ video {
   }
 
   .promo-card--premium .promo-card__cta {
-    margin-top: 0.65rem;
+    margin-top: auto;
   }
 }

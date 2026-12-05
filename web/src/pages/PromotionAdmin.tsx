@@ -98,9 +98,9 @@ function createDraft(): PromotionDraft {
     frequence: "session",
     delai_affichage: "6",
     intention_de_sortie: false,
-    couleur_fond: "#F6EBD9",
+    couleur_fond: "#1E0F08",
     couleur_accent: "#FF6A13",
-    theme: "beige",
+    theme: "premium",
   };
 }
 
@@ -246,6 +246,7 @@ export function PromotionAdmin() {
       ...current,
       theme,
       couleur_fond: theme === "premium" ? "#1E0F08" : "#F6EBD9",
+      couleur_accent: "#FF6A13",
     }));
   }
 

@@ -94,10 +94,10 @@ export function Shell() {
       </div>
 
       <header className="relative sticky top-0 z-50 shrink-0 border-b border-paper-2/15 bg-night text-paper-2">
-        <div className="cs-wrap flex h-20 items-center justify-between gap-4 md:h-[94px]">
-          <Link className="flex h-[66px] w-auto shrink-0 items-center overflow-hidden md:h-20" to="/">
+        <div className="cs-wrap cs-header-bar flex h-20 items-center justify-between md:h-[94px]">
+          <Link className="flex h-14 w-auto max-w-[42%] shrink-0 items-center overflow-hidden sm:h-[66px] sm:max-w-none md:h-20" to="/">
             <img
-              className="max-h-full w-auto max-w-[11rem] object-contain object-left md:max-w-[13rem]"
+              className="max-h-full w-auto max-w-full object-contain object-left md:max-w-[13rem]"
               src={asset("images/logo-light.png")}
               width="176"
               height="99"
@@ -117,11 +117,11 @@ export function Shell() {
             </ul>
           </nav>
 
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="cs-header-actions flex shrink-0 items-center">
             <NavLink
               to="/panier"
               className={({ isActive }) =>
-                `inline-flex h-11 min-w-11 items-center justify-center gap-2 rounded-full border border-paper-2/25 px-3 text-[11px] font-bold uppercase tracking-[0.18em] text-paper-2 transition-colors hover:border-paper-2 sm:px-4 ${
+                `inline-flex h-11 min-w-11 items-center justify-center gap-2 rounded-full border border-paper-2/40 px-3 text-[11px] font-bold uppercase tracking-[0.18em] text-paper-2 transition-colors hover:border-saffron ${
                   isActive ? "border-saffron text-saffron" : ""
                 }`
               }
@@ -131,11 +131,11 @@ export function Shell() {
               <span className="hidden sm:inline">Panier</span>
               {count > 0 ? <span className="tabular-nums text-saffron">{count}</span> : null}
             </NavLink>
-            <Link className="cs-btn hidden !px-[22px] !py-3.5 lg:inline-flex" to={count > 0 ? "/panier" : "/carte"}>
+            <Link className="cs-btn cs-btn-header" to={count > 0 ? "/panier" : "/carte"}>
               Commander <span className="ar">→</span>
             </Link>
             <button
-              className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-paper-2/20 text-paper-2 lg:hidden"
+              className="cs-menu-toggle"
               type="button"
               aria-expanded={menuOpen}
               aria-controls="menu-mobile"
@@ -149,15 +149,24 @@ export function Shell() {
 
         <nav
           id="menu-mobile"
-          className={`${menuOpen ? "flex" : "hidden"} absolute left-0 right-0 top-full flex-col gap-4 border-b border-paper-2/15 bg-night px-6 py-6 lg:hidden`}
+          className={`${menuOpen ? "flex" : "hidden"} absolute left-0 right-0 top-full z-50 flex-col gap-1 border-b border-paper-2/15 bg-night px-5 py-5 shadow-lg lg:hidden`}
           aria-label="Sections"
         >
           {entries.map(([to, label]) => (
-            <Item key={to} className="!text-sm !opacity-90" to={to} end={to === "/"}>
+            <Item
+              key={to}
+              className="!block !rounded-xl !px-3 !py-3.5 !text-[13px] !tracking-[0.18em] !opacity-100 hover:!bg-paper-2/10"
+              to={to}
+              end={to === "/"}
+            >
               {label}
             </Item>
           ))}
-          <Link className="cs-btn mt-2 w-fit" to={count > 0 ? "/panier" : "/carte"}>
+          <Link
+            className="cs-btn mt-3 w-full justify-center"
+            to={count > 0 ? "/panier" : "/carte"}
+            onClick={() => setMenuOpen(false)}
+          >
             Commander <span className="ar">→</span>
           </Link>
         </nav>

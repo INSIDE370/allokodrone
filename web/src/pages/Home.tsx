@@ -51,17 +51,10 @@ export function Home() {
           /* aperçu carte optionnel */
         });
     };
-    const idle =
-      "requestIdleCallback" in window
-        ? window.requestIdleCallback(loadCatalog, { timeout: 1200 })
-        : window.setTimeout(loadCatalog, 200);
+    const idleHandle = window.setTimeout(loadCatalog, 250);
     return () => {
       cancel = true;
-      if ("cancelIdleCallback" in window && typeof idle === "number") {
-        window.cancelIdleCallback(idle);
-      } else {
-        window.clearTimeout(idle);
-      }
+      window.clearTimeout(idleHandle);
     };
   }, []);
 
@@ -82,11 +75,7 @@ export function Home() {
   })();
 
   async function addProduct(product: Product) {
-    if (!product.orderable || !product.priceConfirmed) {
-      navigate(`/produit/${product.slug}`);
-      return;
-    }
-    if (product.hasOptions) {
+    if (!product.orderable || !product.priceConfirmed || product.hasOptions) {
       navigate(`/produit/${product.slug}`);
       return;
     }
@@ -96,8 +85,9 @@ export function Home() {
         method: "POST",
         body: { produit: product.id, quantite: 1, choix: [], notes: "" },
       });
-      setCartCount(result.cartCount);
+      setCartCount(result.cartCount ?? 1);
       push(`${shortName(product.name)} ajouté au panier`);
+      navigate("/panier", { replace: false });
     } catch (error: unknown) {
       setErrors([error instanceof ApiError ? error.message : "Connexion interrompue. Réessayez."]);
     } finally {
@@ -387,11 +377,11 @@ export function Home() {
         </section>
       ) : null}
 
-      <section id="histoire" className="scroll-mt-28 py-14 md:py-20">
-        <div className="cs-wrap grid items-center gap-8 md:grid-cols-2 md:gap-12">
+      <section id="histoire" className="scroll-mt-28 py-8 md:py-12">
+        <div className="cs-wrap grid items-start gap-6 md:grid-cols-2 md:gap-10">
           <Reveal>
             <div className="cs-idx">Histoire</div>
-            <p className="cs-big mt-3 text-[clamp(40px,6vw,88px)] text-ink">
+            <p className="cs-big mt-2 text-[clamp(36px,5.5vw,72px)] text-ink">
               La cuisine africaine <span className="text-terracotta">d&apos;aujourd&apos;hui.</span>
             </p>
             <p className="mt-3 max-w-[52ch] text-[15px] text-ink-soft">
@@ -402,7 +392,7 @@ export function Home() {
               Notre carte met à l&apos;honneur des plats riches en caractère : viandes braisées, marinades travaillées, sauces
               parfumées et accompagnements emblématiques.
             </p>
-            <div className="mt-6">
+            <div className="mt-5">
               <Link className="cs-ul" to="/concept">
                 Le goût voyage autrement →
               </Link>
@@ -411,7 +401,7 @@ export function Home() {
           <Reveal>
             <div className="relative">
               <img
-                className="aspect-[4/5] w-full object-cover"
+                className="aspect-[5/4] w-full object-cover md:aspect-[4/5] md:max-h-[520px]"
                 src={asset("images/bowl.jpg")}
                 alt="Bowl ALLOKODRONE"
                 loading="lazy"
@@ -450,69 +440,92 @@ export function Home() {
         </div>
       </section>
 
-      {restaurant ? (
-        <section id="contact" className="cs-sec cs-grain scroll-mt-28 overflow-hidden bg-night text-paper-2">
-          <div className="cs-wrap">
-            <Reveal>
-              <div className="cs-idx !text-saffron">Le spot</div>
-              <div className="cs-big mt-4 text-[clamp(42px,12vw,210px)] text-cream">
-                Noisy-<span className="cs-out text-transparent [-webkit-text-stroke:1.5px_var(--color-saffron)]">le-Sec</span>
-              </div>
-              <div className="mt-10 grid grid-cols-1 border-t border-paper-2/15 md:grid-cols-[1.2fr_1fr_1fr]">
-                <div className="border-paper-2/15 py-10 md:border-r md:pr-9">
-                  <h3 className="mb-4 text-[11px] font-bold uppercase tracking-[0.26em] text-saffron">Adresse</h3>
-                  <p className="text-[26px] font-black uppercase leading-tight tracking-[-0.02em] text-cream">
-                    {restaurant.address.replace(", ", "\n").split("\n").map((line) => (
+      <section id="contact" className="cs-sec cs-grain scroll-mt-28 overflow-x-clip bg-night text-paper-2">
+        <div className="cs-wrap">
+          <Reveal>
+            <div className="cs-idx !text-saffron">Le spot</div>
+            <h2 className="cs-city cs-big mt-4 text-cream">
+              Noisy-<span className="cs-city__out">le-Sec</span>
+            </h2>
+            <div className="mt-10 grid grid-cols-1 border-t border-paper-2/15 md:grid-cols-[1.2fr_1fr_1fr]">
+              <div className="border-paper-2/15 py-10 md:border-r md:pr-9">
+                <h3 className="mb-4 text-[11px] font-bold uppercase tracking-[0.26em] text-saffron">Adresse</h3>
+                <p className="text-[22px] font-black uppercase leading-tight tracking-[-0.02em] text-cream sm:text-[26px]">
+                  {(restaurant?.address ?? "24 rue Emmanuel Arago, 93130 Noisy-le-Sec")
+                    .replace(", ", "\n")
+                    .split("\n")
+                    .map((line) => (
                       <span key={line} className="block">
                         {line}
                       </span>
                     ))}
-                  </p>
-                  <div className="mt-8 flex flex-wrap gap-3.5">
-                    <Link className="cs-btn" to="/carte">
-                      Commander <span className="ar">→</span>
-                    </Link>
-                    <a className="cs-btn cs-btn-ln" href={restaurant.maps} target="_blank" rel="noopener noreferrer">
-                      Itinéraire
-                    </a>
-                  </div>
-                </div>
-                <div className="border-paper-2/15 py-10 md:border-r md:px-9">
-                  <h3 className="mb-4 text-[11px] font-bold uppercase tracking-[0.26em] text-saffron">Horaires</h3>
-                  {(restaurant.hoursLines ?? [restaurant.hoursLabel]).map((line) => {
-                    const [label, value] = line.split(" · ");
-                    return (
-                      <div key={line} className="flex justify-between gap-3 border-b border-paper-2/15 py-2.5 text-paper-2/80">
-                        <span>{label}</span>
-                        <span>{value || line}</span>
-                      </div>
-                    );
-                  })}
-                </div>
-                <div className="py-10 md:pl-9">
-                  <h3 className="mb-4 text-[11px] font-bold uppercase tracking-[0.26em] text-saffron">Services</h3>
-                  <div className="flex justify-between gap-3 border-b border-paper-2/15 py-2.5">
-                    <span>Retrait au comptoir</span>
-                    <em className="not-italic font-bold text-saffron">Disponible</em>
-                  </div>
-                  <div className="flex justify-between gap-3 border-b border-paper-2/15 py-2.5">
-                    <span>Livraison</span>
-                    <em className={`not-italic ${restaurant.deliveryOpen ? "font-bold text-saffron" : "font-medium text-paper-2/40"}`}>
-                      {restaurant.deliveryOpen ? "Ouverte" : "Fermée pour le moment"}
-                    </em>
-                  </div>
-                  <div className="flex justify-between gap-3 border-b border-paper-2/15 py-2.5">
-                    <span>Instagram</span>
-                    <a className="font-bold not-italic text-saffron" href={restaurant.instagram} target="_blank" rel="noopener noreferrer">
-                      @alloko_drone
-                    </a>
-                  </div>
+                </p>
+                <div className="mt-8 flex flex-wrap gap-3.5">
+                  <Link className="cs-btn" to="/carte">
+                    Commander <span className="ar">→</span>
+                  </Link>
+                  <a
+                    className="cs-btn cs-btn-ln"
+                    href={
+                      restaurant?.maps ??
+                      "https://www.google.com/maps/dir/?api=1&destination=24+rue+Emmanuel+Arago+93130+Noisy-le-Sec"
+                    }
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Itinéraire
+                  </a>
                 </div>
               </div>
-            </Reveal>
-          </div>
-        </section>
-      ) : null}
+              <div className="border-paper-2/15 py-10 md:border-r md:px-9">
+                <h3 className="mb-4 text-[11px] font-bold uppercase tracking-[0.26em] text-saffron">Horaires</h3>
+                {(
+                  restaurant?.hoursLines ?? [
+                    "Lundi – samedi · 11h30 – 22h30",
+                    "Dimanche · 17h00 – 22h30",
+                  ]
+                ).map((line) => {
+                  const [label, value] = String(line).split(" · ");
+                  return (
+                    <div key={String(line)} className="flex justify-between gap-3 border-b border-paper-2/15 py-2.5 text-paper-2/80">
+                      <span>{label}</span>
+                      <span>{value || line}</span>
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="py-10 md:pl-9">
+                <h3 className="mb-4 text-[11px] font-bold uppercase tracking-[0.26em] text-saffron">Services</h3>
+                <div className="flex justify-between gap-3 border-b border-paper-2/15 py-2.5">
+                  <span>Retrait au comptoir</span>
+                  <em className="not-italic font-bold text-saffron">Disponible</em>
+                </div>
+                <div className="flex justify-between gap-3 border-b border-paper-2/15 py-2.5">
+                  <span>Livraison</span>
+                  <em
+                    className={`not-italic ${
+                      restaurant?.deliveryOpen ? "font-bold text-saffron" : "font-medium text-paper-2/40"
+                    }`}
+                  >
+                    {restaurant?.deliveryOpen ? "Ouverte" : "Fermée pour le moment"}
+                  </em>
+                </div>
+                <div className="flex justify-between gap-3 border-b border-paper-2/15 py-2.5">
+                  <span>Instagram</span>
+                  <a
+                    className="font-bold not-italic text-saffron"
+                    href={restaurant?.instagram ?? "https://www.instagram.com/alloko_drone/"}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    @alloko_drone
+                  </a>
+                </div>
+              </div>
+            </div>
+          </Reveal>
+        </div>
+      </section>
     </>
   );
 }

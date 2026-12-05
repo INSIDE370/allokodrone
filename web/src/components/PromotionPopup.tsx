@@ -56,12 +56,38 @@ function discountPercent(promotion: PopupPromotion) {
   return Math.floor(((oldPrice - price) / oldPrice) * 100);
 }
 
-function urgency(date: string) {
-  const until = new Date(date).getTime();
-  if (!Number.isFinite(until)) return { date: date, days: null };
+function parisYmd(value: Date) {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Paris",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(value);
+}
+
+/** Jours calendaires Paris : la date affichée et le compteur restent toujours alignés. */
+function urgency(date: string, now = new Date()) {
+  const match = String(date)
+    .trim()
+    .match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!match) {
+    const fallback = new Date(date).getTime();
+    if (!Number.isFinite(fallback)) return { date, days: null as number | null };
+    return urgency(new Date(fallback).toISOString().slice(0, 10), now);
+  }
+  const endY = Number(match[1]);
+  const endM = Number(match[2]);
+  const endD = Number(match[3]);
+  const [todayY, todayM, todayD] = parisYmd(now).split("-").map(Number);
+  const days = Math.round(
+    (Date.UTC(endY, endM - 1, endD) - Date.UTC(todayY, todayM - 1, todayD)) / 86400000,
+  );
   return {
-    date: new Intl.DateTimeFormat("fr-FR", { dateStyle: "long" }).format(until),
-    days: Math.max(0, Math.ceil((until - Date.now()) / 86400000)),
+    date: new Intl.DateTimeFormat("fr-FR", {
+      timeZone: "UTC",
+      dateStyle: "long",
+    }).format(new Date(Date.UTC(endY, endM - 1, endD))),
+    days: Math.max(0, days),
   };
 }
 
@@ -79,8 +105,8 @@ export function PromotionCard({
   preview = false,
 }: PromotionCardProps) {
   const [imageFailed, setImageFailed] = useState(false);
+  const [deadline, setDeadline] = useState(() => urgency(promotion.date_fin));
   const reduction = discountPercent(promotion);
-  const deadline = urgency(promotion.date_fin);
   const style = {
     "--promo-bg": popupBackground(promotion.couleur_fond, promotion.theme),
     "--promo-accent": promotion.couleur_accent || "#FF6A13",
@@ -89,6 +115,13 @@ export function PromotionCard({
     promotion.image_url.startsWith("/api/") ? apiUrl(promotion.image_url) : promotion.image_url;
 
   useEffect(() => setImageFailed(false), [promotion.image_url]);
+
+  useEffect(() => {
+    const sync = () => setDeadline(urgency(promotion.date_fin));
+    sync();
+    const id = window.setInterval(sync, 60_000);
+    return () => window.clearInterval(id);
+  }, [promotion.date_fin]);
 
   return (
     <article
@@ -106,10 +139,10 @@ export function PromotionCard({
         ) : (
           <span>[PHOTO DU PLAT]</span>
         )}
+        {promotion.afficher_pastille_reduction && reduction !== null ? (
+          <span className="promo-card__discount">-{reduction} %</span>
+        ) : null}
       </div>
-      {promotion.afficher_pastille_reduction && reduction !== null ? (
-        <span className="promo-card__discount">-{reduction} %</span>
-      ) : null}
       <button className="promo-card__close" type="button" aria-label="Fermer" onClick={onClose}>
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="m6 6 12 12M18 6 6 18" />
@@ -117,10 +150,6 @@ export function PromotionCard({
       </button>
       <div className="promo-card__content">
         <img className="promo-card__logo" src={asset("images/logo-dark.png")} alt="ALLOKODRONE" />
-        {promotion.badge_texte ? <p className="promo-card__badge">{promotion.badge_texte}</p> : null}
-        <h2 id={titleId || `promo-title-${promotion.id}`} className="promo-card__title">
-          {promotion.titre}
-        </h2>
         <div className="promo-card__price-row">
           <span className="promo-card__price-prefix">À</span>
           <span className="promo-card__price">{euro(promotion.prix)}</span>
@@ -128,7 +157,22 @@ export function PromotionCard({
             <span className="promo-card__old-price">{euro(promotion.ancien_prix)}</span>
           ) : null}
         </div>
+        <h2 id={titleId || `promo-title-${promotion.id}`} className="promo-card__title">
+          {promotion.titre}
+        </h2>
+        {promotion.badge_texte ? <p className="promo-card__badge">{promotion.badge_texte}</p> : null}
         {promotion.description ? <p className="promo-card__description">{promotion.description}</p> : null}
+        <p className="promo-card__urgency">
+          Jusqu&apos;au {deadline.date}
+          <span className="promo-card__days">
+            {deadline.days === null
+              ? ""
+              : deadline.days === 0
+                ? " · Dernier jour"
+                : ` · Plus que ${deadline.days} jour${deadline.days > 1 ? "s" : ""}`}
+          </span>
+        </p>
+        {promotion.mention_legale ? <p className="promo-card__legal">{promotion.mention_legale}</p> : null}
         <a
           className="promo-card__cta"
           href={preview ? "#preview" : promotion.cta_lien}
@@ -139,13 +183,6 @@ export function PromotionCard({
         >
           {promotion.cta_texte || "COMMANDER MAINTENANT"}
         </a>
-        <p className="promo-card__urgency">
-          Jusqu&apos;au {deadline.date}
-          <span className="promo-card__days">
-            {deadline.days === null ? "" : ` · Plus que ${deadline.days} jour${deadline.days > 1 ? "s" : ""}`}
-          </span>
-        </p>
-        {promotion.mention_legale ? <p className="promo-card__legal">{promotion.mention_legale}</p> : null}
         <button className="promo-card__dismiss" type="button" onClick={onClose}>
           {promotion.theme === "premium" ? "Non merci" : "Plus tard"}
         </button>

@@ -3,22 +3,23 @@
 @source "../js/**/*.js";
 
 @theme {
-  --font-display: "Avenir", "Avenir Next", "Segoe UI", system-ui, sans-serif;
-  --font-sans: "Avenir", "Avenir Next", "Segoe UI", system-ui, sans-serif;
-  --color-ink: #1e2719;
-  --color-ink-soft: #7b7766;
+  --font-display: "Nunito Sans", "Avenir Next", "Avenir", "Segoe UI", system-ui, sans-serif;
+  --font-sans: "Nunito Sans", "Avenir Next", "Avenir", "Segoe UI", system-ui, sans-serif;
+  /* Aligné refonte promo : orange vif + brun sombre */
+  --color-ink: #1e0f08;
+  --color-ink-soft: #7a6a5c;
   --color-paper: #f6eee0;
-  --color-paper-2: #f5dfbc;
-  --color-cream: #f6eee0;
-  --color-terracotta: #d26e36;
-  --color-terracotta-deep: #b85a28;
-  --color-saffron: #f8b658;
-  --color-line: #e4d5b8;
-  --color-night: #1e2719;
-  --color-night-2: #151b11;
+  --color-paper-2: #f6ebd9;
+  --color-cream: #fffaf1;
+  --color-terracotta: #ff6a13;
+  --color-terracotta-deep: #e55a0a;
+  --color-saffron: #ff8a3d;
+  --color-line: #e8d7bc;
+  --color-night: #1e0f08;
+  --color-night-2: #3a2014;
   --color-black: #000000;
-  --color-sand: #f5dfbc;
-  --color-amber: #f8b658;
+  --color-sand: #f6ebd9;
+  --color-amber: #ff8a3d;
 }
 
 #site-nav.is-open {
@@ -27,6 +28,6 @@
 
 #kds:fullscreen {
   overflow: auto;
-  background: #1e2719;
+  background: #1e0f08;
   padding: 1rem;
 }
