@@ -1019,6 +1019,713 @@ video {
   }
 }
 
+/* Fond sable partagé (Notre univers / Avis) */
+.avis-page {
+  background: #f8e2c9;
+  color: var(--color-ink);
+}
+
+/* —— Notre univers (maquette) —— */
+.univers-page {
+  --u-orange: var(--color-terracotta);
+  --u-orange-soft: color-mix(in srgb, var(--color-terracotta) 18%, var(--color-paper));
+  --u-green-soft: color-mix(in srgb, var(--color-night) 10%, var(--color-paper));
+  --u-bowl-bg: #f8e2c9;
+  --u-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Cpath fill='%23d26e36' fill-opacity='0.08' d='M0 24h8v8H0zm16 0h8v8h-8zm16 0h8v8h-8zM8 8h8v8H8zm16 0h8v8h-8zm16 0h8v8h-8zM0 40h8v8H0zm16 0h8v8h-8zm16 0h8v8h-8z'/%3E%3C/svg%3E");
+}
+
+.univers-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 22rem;
+  background: var(--u-bowl-bg);
+}
+
+.univers-hero__scene {
+  position: absolute;
+  z-index: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 38%;
+  width: auto;
+  background: var(--u-bowl-bg);
+  pointer-events: none;
+  animation: univers-scene-in 1s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.univers-hero__bg-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 58% center;
+  background: var(--u-bowl-bg);
+  animation: univers-bowl-soft 12s ease-in-out infinite alternate;
+}
+
+.univers-hero__copy {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 78rem);
+  max-width: 34rem;
+  margin: 0 auto 0 0;
+  padding: 2rem 1rem 10.5rem;
+  background: var(--u-bowl-bg);
+}
+
+.univers-hero__eyebrow {
+  display: inline-flex;
+  margin: 0;
+  padding: 0.45rem 0.85rem;
+  border-radius: 0.45rem;
+  background: var(--u-orange);
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.univers-hero__title {
+  margin: 1rem 0 0;
+  max-width: 12ch;
+  color: var(--color-ink);
+  font-family: var(--font-display);
+  font-size: clamp(2.35rem, 8vw, 3.7rem);
+  font-weight: 800;
+  line-height: 0.92;
+  letter-spacing: -0.035em;
+}
+
+.univers-hero__title span {
+  color: var(--u-orange);
+}
+
+.univers-hero__lead {
+  margin: 1rem 0 0;
+  max-width: 34rem;
+  color: var(--color-ink);
+  font-size: 1rem;
+  line-height: 1.65;
+}
+
+.univers-hero__rule {
+  display: block;
+  width: 4.5rem;
+  height: 3px;
+  margin-top: 1.15rem;
+  border-radius: 999px;
+  background: var(--u-orange);
+}
+
+@keyframes univers-bowl-soft {
+  from {
+    transform: scale(1.02) translate3d(0, 0, 0);
+  }
+  to {
+    transform: scale(1.06) translate3d(1.2%, -0.6%, 0);
+  }
+}
+
+@keyframes univers-scene-in {
+  from {
+    opacity: 0;
+    transform: translate3d(4%, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes univers-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 1.25rem, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes univers-fade-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 2rem, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.univers-page--animated .univers-anim {
+  animation: univers-rise 0.75s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.univers-anim--1 {
+  animation-delay: 0.08s;
+}
+
+.univers-anim--2 {
+  animation-delay: 0.2s;
+}
+
+.univers-anim--3 {
+  animation-delay: 0.34s;
+}
+
+.univers-anim--4 {
+  animation-delay: 0.48s;
+}
+
+.univers-anim--5 {
+  animation-delay: 0.64s;
+}
+
+.univers-anim--6 {
+  animation-delay: 0.78s;
+}
+
+.univers-page--animated .univers-anim--section {
+  animation-name: univers-fade-up;
+  animation-duration: 0.85s;
+}
+
+.univers-page--animated .univers-card {
+  animation: univers-fade-up 0.85s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.univers-page--animated .univers-card--alloko {
+  animation-delay: 0.52s;
+}
+
+.univers-page--animated .univers-card--drone {
+  animation-delay: 0.68s;
+}
+
+.univers-page--animated .univers-duo__plus {
+  animation: univers-rise 0.65s cubic-bezier(0.16, 1, 0.3, 1) 0.82s both;
+}
+
+.univers-duo {
+  padding: 1.1rem 1rem 1.5rem;
+}
+
+.univers-duo__grid {
+  position: relative;
+  display: grid;
+  gap: 0.9rem;
+  max-width: 78rem;
+  margin: 0 auto;
+}
+
+.univers-card {
+  position: relative;
+  display: grid;
+  gap: 0;
+  overflow: hidden;
+  border-radius: 1rem;
+  box-shadow: 0 8px 22px rgb(30 39 25 / 6%);
+}
+
+.univers-card--alloko {
+  background: var(--u-orange-soft);
+}
+
+.univers-card--drone {
+  background: var(--u-green-soft);
+}
+
+.univers-card__index {
+  position: absolute;
+  top: 0.35rem;
+  right: 0.7rem;
+  z-index: 1;
+  color: rgb(30 39 25 / 8%);
+  font-family: var(--font-display);
+  font-size: clamp(2.4rem, 8vw, 3.6rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.06em;
+  pointer-events: none;
+}
+
+.univers-card__media {
+  position: relative;
+  z-index: 1;
+  aspect-ratio: 16 / 8;
+  overflow: hidden;
+}
+
+.univers-card__media-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.univers-card__media-img--drone {
+  object-position: center 40%;
+  transform: scale(1.03);
+}
+
+.univers-card__body {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.85rem 1rem 1rem;
+}
+
+.univers-card__kicker {
+  margin: 0;
+  color: var(--u-orange);
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.univers-card--drone .univers-card__kicker {
+  color: var(--color-night);
+}
+
+.univers-card__title {
+  margin: 0;
+  max-width: 20ch;
+  color: var(--color-ink);
+  font-family: var(--font-display);
+  font-size: clamp(1.05rem, 2.6vw, 1.28rem);
+  font-weight: 700;
+  line-height: 1.18;
+  letter-spacing: -0.02em;
+}
+
+.univers-card__text {
+  margin: 0;
+  color: var(--color-ink-soft);
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+
+.univers-card__cta {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.35rem;
+  min-height: 2.35rem;
+  padding: 0.45rem 0.9rem;
+  border-radius: 999px;
+  background: var(--color-night);
+  color: var(--color-cream);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-decoration: none;
+  text-transform: uppercase;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.univers-card__cta:hover {
+  background: var(--u-orange);
+  color: white;
+}
+
+.univers-duo__plus {
+  display: none;
+  position: absolute;
+  top: 34%;
+  left: 50%;
+  z-index: 3;
+  width: 2.1rem;
+  height: 2.1rem;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--u-orange);
+  color: white;
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: 0 6px 14px rgb(210 110 54 / 30%);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.univers-drone {
+  position: relative;
+  height: 100%;
+  min-height: 180px;
+  overflow: hidden;
+  background:
+    linear-gradient(180deg, #2a3824 0%, #1e2719 55%, #151b11 100%);
+}
+
+.univers-drone__sky {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 70% 25%, rgb(210 110 54 / 35%), transparent 40%),
+    var(--u-pattern);
+  opacity: 0.9;
+}
+
+.univers-drone__city {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 42%;
+  background:
+    linear-gradient(90deg, transparent 0%, rgb(246 238 224 / 8%) 40%, transparent 70%),
+    repeating-linear-gradient(
+      90deg,
+      transparent 0 18px,
+      rgb(246 238 224 / 12%) 18px 22px,
+      transparent 22px 40px,
+      rgb(246 238 224 / 18%) 40px 52px
+    );
+  mask-image: linear-gradient(180deg, transparent, #000 30%);
+}
+
+.univers-drone__craft {
+  position: absolute;
+  top: 18%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: min(58%, 180px);
+  padding: 0.75rem 0.9rem;
+  border-radius: 1rem;
+  background: rgb(30 39 25 / 55%);
+  border: 1px solid rgb(246 238 224 / 18%);
+  box-shadow: 0 12px 28px rgb(0 0 0 / 28%);
+  transform: translateX(-50%) rotate(-4deg);
+}
+
+.univers-drone__craft img {
+  width: 100%;
+  height: auto;
+}
+
+.univers-quote {
+  padding: 0.5rem 1rem 1.75rem;
+}
+
+.univers-quote__inner {
+  position: relative;
+  display: flex;
+  gap: 0.85rem;
+  align-items: flex-start;
+  max-width: 78rem;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem 1.6rem;
+  overflow: hidden;
+  border-radius: 1.25rem;
+  background:
+    var(--u-pattern),
+    linear-gradient(135deg, var(--color-night) 0%, var(--color-night-2) 100%);
+  color: var(--color-cream);
+}
+
+.univers-quote__mark {
+  flex-shrink: 0;
+  color: var(--u-orange);
+  font-family: var(--font-display);
+  font-size: 3rem;
+  line-height: 0.8;
+}
+
+.univers-quote__text {
+  margin: 0;
+  padding-top: 0.35rem;
+  font-size: clamp(1.05rem, 2.6vw, 1.35rem);
+  font-weight: 600;
+  line-height: 1.45;
+  letter-spacing: -0.015em;
+}
+
+.univers-quote__text span {
+  color: var(--u-orange);
+}
+
+.univers-cta {
+  display: grid;
+  gap: 0;
+  max-width: 78rem;
+  margin: 0 auto 2rem;
+  padding: 0 1rem;
+}
+
+.univers-cta__panel {
+  padding: 1.15rem 1rem;
+}
+
+.univers-cta__panel--light {
+  background: var(--color-paper);
+}
+
+.univers-cta__panel--dark {
+  width: 100%;
+  height: fit-content;
+  align-self: start;
+  border-radius: 1.15rem;
+  background:
+    var(--u-pattern),
+    linear-gradient(160deg, var(--color-night) 0%, var(--color-night-2) 100%);
+  color: var(--color-cream);
+  padding: 1.1rem 1.15rem;
+}
+
+.univers-cta__logo {
+  display: block;
+  width: min(100%, 11rem);
+  height: auto;
+}
+
+.univers-cta__slogan {
+  margin: 1rem 0 0;
+  max-width: 22ch;
+  color: var(--color-ink);
+  font-family: var(--font-display);
+  font-size: clamp(1.35rem, 4vw, 1.85rem);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+}
+
+.univers-cta__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+
+.univers-cta__btn {
+  display: inline-flex;
+  min-height: 2.85rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.65rem 1.2rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+.univers-cta__btn--fill {
+  background: var(--u-orange);
+  color: white;
+}
+
+.univers-cta__btn--fill:hover {
+  background: var(--color-terracotta-deep);
+}
+
+.univers-cta__btn--line {
+  border: 1px solid rgb(30 39 25 / 20%);
+  background: var(--color-cream);
+  color: var(--color-ink);
+}
+
+.univers-cta__btn--line:hover {
+  border-color: var(--u-orange);
+}
+
+.univers-cta__address {
+  display: inline-flex;
+  gap: 0.55rem;
+  align-items: flex-start;
+  margin-top: 1rem;
+  color: var(--color-ink-soft);
+  font-size: 0.92rem;
+  line-height: 1.4;
+  text-decoration: none;
+}
+
+.univers-cta__address:hover {
+  color: var(--u-orange);
+}
+
+.univers-cta__facts {
+  display: grid;
+  gap: 0.85rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.univers-cta__facts li {
+  display: flex;
+  gap: 0.7rem;
+  align-items: flex-start;
+}
+
+.univers-cta__icon {
+  display: grid;
+  width: 1.9rem;
+  height: 1.9rem;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--u-orange);
+}
+
+.univers-cta__icon svg {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+.univers-cta__facts strong {
+  display: block;
+  margin-bottom: 0.15rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.univers-cta__facts p,
+.univers-cta__facts a {
+  margin: 0;
+  color: rgb(246 238 224 / 82%);
+  font-size: 0.95rem;
+  line-height: 1.4;
+  text-decoration: none;
+}
+
+.univers-cta__facts a:hover {
+  color: var(--u-orange);
+}
+
+@media (min-width: 768px) {
+  .univers-hero {
+    min-height: 28rem;
+    background: var(--u-bowl-bg);
+  }
+
+  .univers-hero__scene {
+    left: 40%;
+    width: auto;
+    background: var(--u-bowl-bg);
+  }
+
+  .univers-hero__bg-img {
+    object-fit: contain;
+    object-position: 70% center;
+  }
+
+  .univers-hero__copy {
+    width: min(38%, 32rem);
+    max-width: none;
+    margin: 0;
+    padding: 3.25rem 1.5rem 3.25rem max(1.5rem, calc((100% - 78rem) / 2 + 1.5rem));
+    background: transparent;
+  }
+
+  .univers-duo {
+    padding: 1.25rem 1.5rem 1.75rem;
+  }
+
+  .univers-duo__grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+  }
+
+  .univers-card {
+    grid-template-rows: auto 1fr;
+  }
+
+  .univers-card__media {
+    aspect-ratio: 16 / 7.5;
+  }
+
+  .univers-duo__plus {
+    display: grid;
+  }
+
+  .univers-quote {
+    padding: 0.75rem 1.5rem 2rem;
+  }
+
+  .univers-quote__inner {
+    gap: 1.1rem;
+    padding: 1.85rem 2rem;
+  }
+
+  .univers-cta {
+    grid-template-columns: 1.15fr 0.85fr;
+    align-items: start;
+    gap: 1rem;
+    padding: 0 1.5rem;
+    margin-bottom: 2.5rem;
+  }
+
+  .univers-cta__panel--light {
+    padding: 1.75rem 1.5rem 1.75rem 0.25rem;
+  }
+
+  .univers-cta__panel--dark {
+    width: 100%;
+    height: fit-content;
+    border-radius: 1.35rem 0.45rem 1.35rem 2.4rem;
+    padding: 1.2rem 1.25rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .univers-hero {
+    min-height: 34rem;
+    background: var(--u-bowl-bg);
+  }
+
+  .univers-hero__scene {
+    left: 38%;
+  }
+
+  .univers-hero__copy {
+    width: min(36%, 34rem);
+    padding: 3.75rem 2rem 3.75rem max(2rem, calc((100% - 78rem) / 2 + 2rem));
+  }
+
+  .univers-duo {
+    padding: 1.5rem 2rem 2rem;
+  }
+
+  .univers-card__body {
+    padding: 0.95rem 1.15rem 1.1rem;
+  }
+
+  .univers-card__media {
+    aspect-ratio: 16 / 7;
+  }
+
+  .univers-cta {
+    padding: 0 2rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .univers-hero__bg-img,
+  .univers-hero__scene,
+  .univers-page--animated .univers-anim,
+  .univers-page--animated .univers-card,
+  .univers-page--animated .univers-duo__plus {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+}
+
 .motion-pop {
   animation: pop 0.35s cubic-bezier(0.16, 1, 0.3, 1);
 }

@@ -1,77 +1,45 @@
+import { asset } from "../../base";
+
 type ConceptHeroProps = {
   eyebrow?: string;
   title: string;
   lead: string;
   imageAlt: string;
   imageSrc?: string;
-  imageWidth?: number;
-  imageHeight?: number;
 };
 
-const ALT_DEFAULT =
-  "Bowl AlloKoDrone avec poulet effiloché, oignons caramélisés, riz et plantains frits";
-
 export function ConceptHero({
-  eyebrow = "Notre concept",
+  eyebrow = "Notre univers",
   title,
   lead,
-  imageAlt = ALT_DEFAULT,
-  imageSrc = `${import.meta.env.BASE_URL}images/bowl-concept.png`,
-  imageWidth = 1024,
-  imageHeight = 603,
+  imageAlt,
+  imageSrc = asset("images/bowl-univers-hero.jpg"),
 }: ConceptHeroProps) {
   const titleId = "concept-title";
 
   return (
-    <section className="concept-reveal bg-paper" aria-labelledby={titleId}>
-      <div className="mx-auto grid max-w-[78rem] items-start gap-6 px-4 py-5 sm:px-6 sm:py-7 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.25fr)] lg:gap-8 lg:px-8 lg:py-8 xl:gap-8">
-        <div className="min-w-0">
-          <p className="text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-terracotta">
-            {eyebrow}
-          </p>
-          <h1
-            id={titleId}
-            className="mt-2 max-w-[16ch] font-display text-[clamp(2.05rem,7.5vw,3.15rem)] font-semibold leading-[0.95] tracking-[-0.03em] text-ink"
-          >
-            {title === "Le goût voyage autrement" ? (
-              <>
-                Le goût voyage
-                <br />
-                autrement
-              </>
-            ) : (
-              title
-            )}
-          </h1>
-          <p className="mt-4 max-w-[32rem] text-[0.98rem] leading-[1.6] text-ink sm:text-base">
-            {lead}
-          </p>
-        </div>
-
-        <figure className="m-0 hidden w-full overflow-visible justify-self-stretch lg:block">
-          <img
-            className="concept-bowl-img"
-            src={imageSrc}
-            width={imageWidth}
-            height={imageHeight}
-            alt=""
-            decoding="async"
-            aria-hidden="true"
-          />
-        </figure>
+    <section className="univers-hero" aria-labelledby={titleId}>
+      <div className="univers-hero__scene" aria-hidden="true">
+        <img className="univers-hero__bg-img" src={imageSrc} alt="" decoding="async" fetchPriority="high" />
       </div>
 
-      <figure className="m-0 lg:hidden">
-        <img
-          className="block h-auto w-full object-cover object-center"
-          src={imageSrc}
-          width={imageWidth}
-          height={imageHeight}
-          alt={imageAlt}
-          decoding="async"
-          fetchPriority="high"
-        />
-      </figure>
+      <div className="univers-hero__copy">
+        <p className="univers-hero__eyebrow univers-anim univers-anim--1">{eyebrow}</p>
+        <h1 id={titleId} className="univers-hero__title univers-anim univers-anim--2">
+          {title === "Une idée, deux inspirations." ? (
+            <>
+              Une idée,
+              <br />
+              <span>deux inspirations.</span>
+            </>
+          ) : (
+            title
+          )}
+        </h1>
+        <p className="univers-hero__lead univers-anim univers-anim--3">{lead}</p>
+        <span className="univers-hero__rule univers-anim univers-anim--3" aria-hidden="true" />
+        <span className="sr-only">{imageAlt}</span>
+      </div>
     </section>
   );
 }

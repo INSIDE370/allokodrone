@@ -371,7 +371,7 @@ export function Avis() {
   }
 
   return (
-    <article className="bg-paper-2">
+    <article className="avis-page">
     <div className="mx-auto max-w-6xl px-4 py-7 lg:py-10">
       <p className="text-xs font-medium uppercase tracking-[0.18em] text-terracotta">Avis</p>
       <div className="mt-3 flex flex-wrap items-end justify-between gap-6">

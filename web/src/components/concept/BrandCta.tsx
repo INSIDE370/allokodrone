@@ -1,70 +1,97 @@
 import { Link } from "react-router";
-import { btn, btnLine } from "../../ui";
-import { PinMark } from "./icons";
+import { asset } from "../../base";
+import { CalendarMark, InstagramMark, PinMark } from "../brand/Marks";
 
 type BrandCtaProps = {
   slogan: string;
   address: string;
   mapsUrl?: string;
+  hoursLines?: string[];
+  instagram?: string;
 };
 
-function Slogan({ text }: { text: string }) {
-  const match = text.match(/^(ALLOKODRONE)([,\s].*)$/i);
-  if (!match) {
-    return <>{text}</>;
-  }
+export function BrandCta({
+  slogan,
+  address,
+  mapsUrl,
+  hoursLines = ["Lundi – samedi : 11h30 – 22h30", "Dimanche : 17h00 – 22h30"],
+  instagram = "https://www.instagram.com/allokodrone/",
+}: BrandCtaProps) {
   return (
-    <>
-      <span className="text-terracotta">{match[1]}</span>
-      {match[2]}
-    </>
-  );
-}
-
-export function BrandCta({ slogan, address, mapsUrl }: BrandCtaProps) {
-  return (
-    <section className="mx-auto max-w-[68rem] px-4 pb-8 pt-5 sm:px-6 sm:pb-10 sm:pt-7 lg:px-8 lg:py-10">
-      <div className="flex items-center gap-4 sm:gap-6 lg:gap-7">
+    <section className="univers-cta concept-reveal">
+      <div className="univers-cta__panel univers-cta__panel--light">
         <img
-          className="h-14 w-auto max-w-[7.5rem] shrink-0 object-contain object-left sm:h-20 sm:max-w-[13rem] lg:h-24 lg:max-w-[15rem]"
-          src={`${import.meta.env.BASE_URL}images/logo-dark.png`}
+          className="univers-cta__logo"
+          src={asset("images/logo-dark.png")}
           width={532}
           height={299}
           alt="ALLOKODRONE"
           decoding="async"
           loading="lazy"
         />
-        <span className="h-12 w-px shrink-0 bg-terracotta sm:h-16" aria-hidden="true" />
-        <p className="min-w-0 font-display text-[1.25rem] font-semibold leading-[1.25] tracking-[-0.02em] text-ink sm:text-[1.85rem] lg:text-[2.05rem]">
-          <Slogan text={slogan} />
-        </p>
+        <p className="univers-cta__slogan">{slogan}</p>
+        <div className="univers-cta__actions">
+          <Link className="univers-cta__btn univers-cta__btn--fill" to="/carte">
+            Voir la carte <span aria-hidden="true">→</span>
+          </Link>
+          <Link className="univers-cta__btn univers-cta__btn--line" to="/contact">
+            <PinMark className="h-4 w-4 shrink-0 text-terracotta" />
+            Nous trouver
+          </Link>
+        </div>
+        {mapsUrl ? (
+          <a
+            className="univers-cta__address"
+            href={mapsUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <PinMark className="mt-0.5 h-4 w-4 shrink-0 text-terracotta" />
+            <span>{address}</span>
+          </a>
+        ) : (
+          <p className="univers-cta__address">
+            <PinMark className="mt-0.5 h-4 w-4 shrink-0 text-terracotta" />
+            <span>{address}</span>
+          </p>
+        )}
       </div>
 
-      <div className="mt-5 flex flex-col gap-3 sm:mt-6 sm:flex-row sm:flex-wrap">
-        <Link className={`${btn} w-full sm:w-auto`} to="/carte">
-          Voir la carte →
-        </Link>
-        <Link className={`${btnLine} w-full border-ink/25 bg-cream sm:w-auto`} to="/contact">
-          Nous trouver
-        </Link>
-      </div>
-
-      {mapsUrl ? (
-        <a
-          className="mt-4 inline-flex max-w-full items-start gap-2.5 text-[0.92rem] leading-snug text-ink transition-colors hover:text-terracotta"
-          href={mapsUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <PinMark className="mt-0.5 h-4 w-4 shrink-0 text-terracotta" />
-          <span className="min-w-0">{address}</span>
-        </a>
-      ) : (
-        <p className="mt-4 flex max-w-full items-start gap-2.5 text-[0.92rem] leading-snug text-ink">
-          <PinMark className="mt-0.5 h-4 w-4 shrink-0 text-terracotta" />
-          <span className="min-w-0">{address}</span>
-        </p>
-      )}
+      <aside className="univers-cta__panel univers-cta__panel--dark">
+        <ul className="univers-cta__facts">
+          <li>
+            <span className="univers-cta__icon" aria-hidden="true">
+              <PinMark className="h-4 w-4 text-white" />
+            </span>
+            <div>
+              <strong>Restaurant</strong>
+              <p>{address}</p>
+            </div>
+          </li>
+          <li>
+            <span className="univers-cta__icon" aria-hidden="true">
+              <CalendarMark className="h-4 w-4 text-white" />
+            </span>
+            <div>
+              <strong>Horaires</strong>
+              {hoursLines.map((line) => (
+                <p key={line}>{line}</p>
+              ))}
+            </div>
+          </li>
+          <li>
+            <span className="univers-cta__icon" aria-hidden="true">
+              <InstagramMark className="h-4 w-4 text-white" />
+            </span>
+            <div>
+              <strong>Instagram</strong>
+              <a href={instagram} target="_blank" rel="noopener noreferrer">
+                @allokodrone
+              </a>
+            </div>
+          </li>
+        </ul>
+      </aside>
     </section>
   );
 }

@@ -60,7 +60,6 @@ export function Home() {
 
   const featured = data?.featured ?? [];
   const lead = featured.find((item) => item.image) ?? featured[0];
-  const signatures = featured.slice(0, 4);
   const restaurant = data?.restaurant;
   const openLabel = restaurant?.deliveryOpen ? "Ouvert" : "Retrait";
   const carteSections = (() => {
@@ -156,55 +155,6 @@ export function Home() {
           <Alert errors={errors} />
         </div>
       ) : null}
-
-      <section id="signatures" className="cs-sec scroll-mt-28">
-        <div className="cs-wrap">
-          <Reveal>
-            <div className="cs-head">
-              <div>
-                <div className="cs-idx">Notre signature</div>
-                <h2 className="cs-big">Les signatures</h2>
-              </div>
-              <Link className="cs-ul" to="/carte">
-                Toute la carte →
-              </Link>
-            </div>
-            <div className="cs-drops">
-              {signatures.map((product) => {
-                const compose = product.hasOptions;
-                return (
-                  <article key={product.id} className="cs-drop">
-                    <Link className="contents text-inherit no-underline" to={`/produit/${product.slug}`}>
-                      <div className="cs-drop__top">
-                        <span>{product.categoryName}</span>
-                        <em>Signature</em>
-                      </div>
-                      <div className="cs-drop__ph">
-                        {product.image ? (
-                          <img src={product.image} alt={shortName(product.name)} loading="lazy" />
-                        ) : null}
-                      </div>
-                      <h3>{shortName(product.name)}</h3>
-                      <p>{product.description}</p>
-                    </Link>
-                    <div className="cs-drop__bt">
-                      <span className="cs-drop__pr">{product.priceLabel || "—"}</span>
-                      <button
-                        className="cs-drop__add"
-                        type="button"
-                        disabled={pendingId === product.id}
-                        onClick={() => void addProduct(product)}
-                      >
-                        {pendingId === product.id ? "…" : compose ? "Composer +" : "Ajouter +"}
-                      </button>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          </Reveal>
-        </div>
-      </section>
 
       <div className="overflow-hidden whitespace-nowrap border-y border-night bg-terracotta text-night" aria-hidden="true">
         <div className="cs-tick__track !py-[26px]" style={{ animationDuration: "30s" }}>
@@ -380,7 +330,7 @@ export function Home() {
       <section id="histoire" className="scroll-mt-28 py-8 md:py-12">
         <div className="cs-wrap grid items-start gap-6 md:grid-cols-2 md:gap-10">
           <Reveal>
-            <div className="cs-idx">Histoire</div>
+            <div className="cs-idx">Notre univers</div>
             <p className="cs-big mt-2 text-[clamp(36px,5.5vw,72px)] text-ink">
               La cuisine africaine <span className="text-terracotta">d&apos;aujourd&apos;hui.</span>
             </p>
@@ -393,7 +343,7 @@ export function Home() {
               parfumées et accompagnements emblématiques.
             </p>
             <div className="mt-5">
-              <Link className="cs-ul" to="/concept">
+              <Link className="cs-ul" to="/histoire">
                 Le goût voyage autrement →
               </Link>
             </div>

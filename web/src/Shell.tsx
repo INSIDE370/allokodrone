@@ -52,15 +52,21 @@ export function Shell() {
   const home = pathname === "/";
   const entries: [string, React.ReactNode][] = [
     ["/", "Accueil"],
-    ["/signature", "Signatures"],
     ["/carte", "La carte"],
+    ["/histoire", "Notre univers"],
     ["/avis", "Avis"],
     ["/contact", "Le spot"],
   ];
 
   useEffect(() => {
     setMenuOpen(false);
-    if (window.location.hash) return;
+    if (window.location.hash) {
+      const id = window.location.hash.slice(1);
+      window.requestAnimationFrame(() => {
+        document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+      return;
+    }
     window.scrollTo(0, 0);
   }, [pathname]);
 
@@ -201,11 +207,14 @@ export function Shell() {
             <Link className="hover:text-saffron" to="/carte">
               La carte
             </Link>
-            <Link className="hover:text-saffron" to="/panier">
-              Panier
+            <Link className="hover:text-saffron" to="/histoire">
+              Notre univers
+            </Link>
+            <Link className="hover:text-saffron" to="/avis">
+              Avis
             </Link>
             <Link className="hover:text-saffron" to="/contact">
-              Contact
+              Le spot
             </Link>
           </nav>
 
