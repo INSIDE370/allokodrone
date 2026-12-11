@@ -398,9 +398,13 @@ def render_order_pdf(conn, order):
             _paint_line(sheet, line)
     sheet.gap(6)
 
+    from app.money import order_card_fee_cents
+
+    card_fee = order_card_fee_cents(order)
     totals = [
         ("Sous-total", _money(order["subtotal_cents"])),
         ("Livraison", _money(order["delivery_fee_cents"])),
+        ("Frais carte", _money(card_fee)),
         ("Réduction", _money(order["discount_cents"])),
     ]
     if order["promo_code"]:

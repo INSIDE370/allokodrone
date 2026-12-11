@@ -59,7 +59,9 @@ export function Product() {
     return (
       <div className="mx-auto max-w-6xl px-4 py-8">
         <h1 className="font-display text-4xl">Produit introuvable</h1>
-        <Link className={`${btn} mt-6`} to="/carte">Retour à la carte</Link>
+        <Link className={`${btn} mt-6`} to="/carte">
+          Retour à la carte
+        </Link>
       </div>
     );
   }
@@ -107,102 +109,123 @@ export function Product() {
     }
   }
 
+  const fallbacks: Record<string, string> = {
+    burgers: "/images/burger.jpg",
+    bowls: "/images/bowl.jpg",
+    sides: "/images/wings.jpg",
+    plats: "/images/bowl.jpg",
+    boissons: "/images/bissap.jpg",
+    desserts: "/images/dekiri.jpg",
+    midi: "/images/bowl.jpg",
+  };
+  const image = product.image || fallbacks[product.categorySlug] || null;
+  const crop =
+    product.slug === "bowl" ||
+    product.categorySlug === "bowls" ||
+    product.categorySlug === "plats" ||
+    product.categorySlug === "midi"
+      ? "object-[center_22%]"
+      : "object-center";
+
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8">
+    <div className="product-page mx-auto max-w-6xl px-4 pt-4 sm:pt-6 md:pt-8">
       <Link
-        className="inline-flex h-12 w-12 items-center justify-center rounded-xl border border-line text-xl hover:border-ink"
+        className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-line text-xl hover:border-ink sm:h-12 sm:w-12"
         to={`/carte?categorie=${product.categorySlug}`}
         aria-label="Retour"
       >
         ←
       </Link>
-      <article className="motion-rise mt-5 grid gap-6 lg:grid-cols-2 lg:items-start">
-        {(() => {
-          const fallbacks: Record<string, string> = {
-            burgers: "/images/burger.jpg",
-            bowls: "/images/bowl.jpg",
-            sides: "/images/wings.jpg",
-            plats: "/images/bowl.jpg",
-            boissons: "/images/alloko.jpg",
-            desserts: "/images/alloko.jpg",
-            midi: "/images/bowl.jpg",
-          };
-          const image = product.image || fallbacks[product.categorySlug] || null;
-          const crop = product.slug === "bowl" || product.categorySlug === "bowls" || product.categorySlug === "plats" || product.categorySlug === "midi"
-            ? "object-[center_22%]"
-            : "object-center";
-          return image ? (
+      <article className="product-page__layout motion-rise mt-3 mb-6 sm:mt-4 md:mb-14">
+        <div className="product-page__media">
+          {image ? (
             <img
-              className={`aspect-[4/3] w-full max-w-full rounded-2xl object-cover sm:aspect-square ${crop}`}
+              className={`aspect-[16/10] w-full max-w-full rounded-2xl object-cover sm:aspect-[4/3] lg:aspect-square ${crop}`}
               src={image}
               alt={product.name}
               decoding="async"
             />
           ) : (
-            <span className="flex aspect-[4/3] w-full items-center justify-center rounded-2xl bg-paper-2 font-display text-5xl text-terracotta/80 sm:aspect-square" aria-hidden="true">
+            <span
+              className="flex aspect-[16/10] w-full items-center justify-center rounded-2xl bg-paper-2 font-display text-5xl text-terracotta/80 sm:aspect-[4/3] lg:aspect-square"
+              aria-hidden="true"
+            >
               {product.name.trim().charAt(0)}
             </span>
-          );
-        })()}
-        <div>
-          <p className="text-xs uppercase tracking-[0.16em] text-terracotta">{product.categoryName}</p>
-          <h1 className="mt-3 font-display text-4xl leading-[0.95] sm:text-5xl">{product.name}</h1>
-          <p className="mt-4 max-w-xl text-base leading-relaxed text-ink-soft">{product.description}</p>
-          <div className="mt-5">
-            <Alert errors={errors} />
-            {product.availability ? <p className="text-sm text-terracotta-deep">{product.availability}</p> : null}
+          )}
+        </div>
+
+        <div className="product-page__panel">
+          <div className="product-page__scroll">
+            <p className="text-[11px] uppercase tracking-[0.16em] text-terracotta sm:text-xs">{product.categoryName}</p>
+            <h1 className="mt-2 font-display text-[2rem] leading-[0.95] sm:mt-3 sm:text-4xl lg:text-5xl">{product.name}</h1>
+            <p className="mt-3 max-w-xl text-sm leading-relaxed text-ink-soft sm:mt-4 sm:text-base">{product.description}</p>
+            <div className="mt-4 sm:mt-5">
+              <Alert errors={errors} />
+              {product.availability ? <p className="text-sm text-terracotta-deep">{product.availability}</p> : null}
+            </div>
+            <form id="product-compose" className="mt-5 pb-2 sm:mt-6 sm:pb-4" onSubmit={(event) => void submit(event)}>
+              <p className="font-display text-3xl sm:text-4xl">{price}</p>
+              {data.groups.map((group) => (
+                <fieldset key={group.id} className="mt-4 border border-line p-3 sm:mt-5 sm:p-4">
+                  <legend className="px-1 font-display text-xl sm:text-2xl">
+                    {group.name}
+                    {group.required ? " *" : ""}
+                  </legend>
+                  <div className="mt-3 space-y-2">
+                    {group.choices.map((choice) => (
+                      <label
+                        key={choice.id}
+                        className="flex min-h-11 items-center gap-3 border border-line px-3 text-sm transition-colors duration-300 has-checked:border-ink has-checked:bg-paper-2 sm:min-h-12"
+                      >
+                        <input
+                          type="radio"
+                          name={`groupe-${group.id}`}
+                          value={choice.id}
+                          disabled={!choice.available || !canCompose}
+                          checked={selected[group.id] === choice.id}
+                          onChange={() => setSelected((current) => ({ ...current, [group.id]: choice.id }))}
+                        />
+                        <span>
+                          {choice.name} <span className="text-ink-soft">— {choice.extra}</span>
+                          {!choice.available ? " · indisponible" : ""}
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              ))}
+              {canCompose && data.allowNotes ? (
+                <label className={field}>
+                  <span>Instructions</span>
+                  <textarea
+                    className={input}
+                    name="notes"
+                    maxLength={280}
+                    value={notes}
+                    onChange={(event) => setNotes(event.target.value)}
+                  />
+                </label>
+              ) : null}
+              {!product.priceConfirmed ? (
+                <p className="mt-3 text-sm text-ink-soft">
+                  Le restaurant confirme ce prix avant de pouvoir le commander.
+                </p>
+              ) : null}
+            </form>
           </div>
-          <form className="mt-6" onSubmit={(event) => void submit(event)}>
-            <p className="font-display text-4xl">{price}</p>
-            {data.groups.map((group) => (
-              <fieldset key={group.id} className="mt-5 border border-line p-4">
-                <legend className="px-1 font-display text-2xl">
-                  {group.name}
-                  {group.required ? " *" : ""}
-                </legend>
-                <div className="mt-3 space-y-2">
-                  {group.choices.map((choice) => (
-                    <label key={choice.id} className="flex min-h-12 items-center gap-3 border border-line px-3 text-sm transition-colors duration-300 has-checked:border-ink has-checked:bg-paper-2">
-                      <input
-                        type="radio"
-                        name={`groupe-${group.id}`}
-                        value={choice.id}
-                        disabled={!choice.available || !canCompose}
-                        checked={selected[group.id] === choice.id}
-                        onChange={() => setSelected((current) => ({ ...current, [group.id]: choice.id }))}
-                      />
-                      <span>
-                        {choice.name} <span className="text-ink-soft">— {choice.extra}</span>
-                        {!choice.available ? " · indisponible" : ""}
-                      </span>
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-            ))}
-            {canCompose ? (
-              <>
-                <div className="mt-6">
-                  <p className="mb-2 text-sm">Quantité</p>
-                  <Quantity value={quantity} onChange={setQuantity} disabled={pending} />
-                </div>
-                {data.allowNotes ? (
-                  <label className={field}>
-                    <span>Instructions</span>
-                    <textarea className={input} name="notes" maxLength={280} value={notes} onChange={(event) => setNotes(event.target.value)} />
-                  </label>
-                ) : null}
-                <div className="mt-6">
-                  <button className={btn} type="submit" disabled={pending}>
-                    {pending ? "Ajout…" : "Ajouter au panier"}
-                  </button>
-                </div>
-                {!product.priceConfirmed ? (
-                  <p className="mt-3 text-sm text-ink-soft">Le restaurant confirme ce prix avant de pouvoir le commander.</p>
-                ) : null}
-              </>
-            ) : null}
-          </form>
+
+          {canCompose ? (
+            <div className="product-page__actions">
+              <div className="min-w-[7.5rem]">
+                <p className="mb-1.5 text-xs sm:mb-2 sm:text-sm">Quantité</p>
+                <Quantity value={quantity} onChange={setQuantity} disabled={pending} />
+              </div>
+              <button className={btn} type="submit" form="product-compose" disabled={pending}>
+                {pending ? "Ajout…" : "Ajouter au panier"}
+              </button>
+            </div>
+          ) : null}
         </div>
       </article>
     </div>

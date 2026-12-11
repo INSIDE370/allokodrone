@@ -90,7 +90,7 @@ class Ctx:
 def _cors_origins():
     raw = os.environ.get(
         "ALLOKO_CORS_ORIGINS",
-        "https://affouchatasylla.github.io,https://affouchataSylla.github.io,https://allokodrone.vercel.app,http://127.0.0.1:8080,http://localhost:8080,http://127.0.0.1:5173,http://localhost:5173",
+        "http://127.0.0.1:8100,http://localhost:8100,http://127.0.0.1:5173,http://localhost:5173",
     )
     return {item.strip().rstrip("/") for item in raw.split(",") if item.strip()}
 
@@ -187,6 +187,33 @@ def _static(path):
         return Response(200, target.read_bytes(), content_type=mime, headers=[("Cache-Control", "public, max-age=86400")])
     relative = path.lstrip("/")
     kind = ""
+    if relative in {
+        "robots.txt",
+        "sitemap.xml",
+        "favicon.ico",
+        "favicon.svg",
+        "favicon-16.png",
+        "favicon-32.png",
+        "favicon-48.png",
+        "apple-touch-icon.png",
+    }:
+        target = ROOT / "public" / relative
+        if not target.is_file():
+            target = ROOT / "web" / "public" / relative
+        if not target.is_file():
+            return None
+        if relative == "robots.txt":
+            mime = "text/plain; charset=utf-8"
+        elif relative == "sitemap.xml":
+            mime = "application/xml; charset=utf-8"
+        elif relative.endswith(".ico"):
+            mime = "image/x-icon"
+        elif relative.endswith(".svg"):
+            mime = "image/svg+xml"
+        else:
+            mime = "image/png"
+        cache = "public, max-age=86400" if relative.startswith("favicon") or relative.startswith("apple-") else "public, max-age=3600"
+        return Response(200, target.read_bytes(), content_type=mime, headers=[("Cache-Control", cache)])
     if relative == "menu.pdf":
         target = ROOT / "menu.pdf"
     else:
@@ -230,11 +257,28 @@ def _apply_cors(response, headers):
     return response
 
 
+def _force_https(headers, target):
+    """Redirige HTTP → HTTPS derrière un reverse-proxy (Nginx, Caddy…). Désactivé en local."""
+    if os.environ.get("ALLOKO_FORCE_HTTPS", "").strip().lower() in {"0", "false", "no"}:
+        return None
+    host = (headers.get("host") or "").split(":")[0].strip().lower()
+    if not host or host in {"127.0.0.1", "localhost"} or host.endswith(".local"):
+        return None
+    forwarded = (headers.get("x-forwarded-proto") or "").split(",")[0].strip().lower()
+    # Nginx/Caddy envoient X-Forwarded-Proto=http quand le visiteur est en clair.
+    if forwarded != "http":
+        return None
+    return redirect(f"https://{headers.get('host', host)}{target}")
+
+
 def handle_http(conn, method, target, headers, body):
     parsed = urlparse(target)
     path = parsed.path
     query = parse_qs(parsed.query)
     cross_site = _cross_site(headers)
+    https_redirect = _force_https(headers, target)
+    if https_redirect:
+        return https_redirect
     if method == "OPTIONS":
         return _apply_cors(Response(204, b""), headers)
     if method == "POST" and path == "/api/stripe/webhook":
@@ -376,6 +420,10 @@ def dispatch(ctx, method, path, query, form, payload=None):
             return Response(404, "Commande introuvable.")
         return html(rendered)
     if path == "/compte" and method == "GET":
+        if ctx.user and ctx.user["role"] == "admin":
+            return redirect("/admin")
+        if ctx.user and ctx.user["role"] == "driver":
+            return redirect("/admin/livreurs")
         return html(account(ctx))
     if path == "/compte/inscription" and method == "POST":
         user_id, error = register_customer(
@@ -424,7 +472,7 @@ def dispatch(ctx, method, path, query, form, payload=None):
                 return redirect("/admin/livreurs")
         elif role != "admin":
             return Response(403, "Acces refuse.")
-    if path == "/admin" and method == "GET":
+    if path in ("/admin", "/admin/") and method == "GET":
         return html(admin_home(ctx))
     if path == "/admin/cuisine" and method == "GET":
         return html(admin_cuisine(ctx, query))
@@ -727,7 +775,7 @@ def _cookie_value(header, name):
 
 def prepare(path=None):
     conn = init_db(path)
-    seed(conn, publish_demo=bool(os.environ.get("VERCEL")))
+    seed(conn, publish_demo=bool(os.environ.get("ALLOKO_PUBLISH_DEMO")))
     from app.orders import ensure_upcoming_slots
 
     ensure_upcoming_slots(conn)
@@ -742,71 +790,3 @@ def prepare(path=None):
     except ValueError as exc:
         print(exc)
     return conn
-
-
-def main():
-    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-
-    db_path = os.environ.get("ALLOKO_DB", str(ROOT / "data" / "allokodrone.db"))
-    # Render/Railway exposent PORT ; ALLOKO_PORT reste pour le local
-    port = int(os.environ.get("PORT") or os.environ.get("ALLOKO_PORT", "8080"))
-
-    class Handler(BaseHTTPRequestHandler):
-        def do_GET(self):
-            self._serve("GET")
-
-        def do_POST(self):
-            self._serve("POST")
-
-        def do_OPTIONS(self):
-            self._serve("OPTIONS")
-
-        def _serve(self, method):
-            length = int(self.headers.get("Content-Length") or 0)
-            path = self.path.split("?", 1)[0]
-            if (
-                path == "/api/admin/promotions/upload"
-                and length > MAX_PROMO_UPLOAD_REQUEST_BYTES
-            ):
-                response = Response(
-                    413,
-                    json.dumps({"error": "L'image doit faire 2 Mo maximum."}),
-                    content_type="application/json; charset=utf-8",
-                )
-            else:
-                body = self.rfile.read(length) if length else b""
-                conn = prepare(db_path)
-                try:
-                    response = handle_http(conn, method, self.path, {k.lower(): v for k, v in self.headers.items()}, body)
-                finally:
-                    conn.close()
-            self.send_response(response.status)
-            self.send_header("Content-Type", response.content_type)
-            self.send_header("X-Content-Type-Options", "nosniff")
-            self.send_header("Referrer-Policy", "same-origin")
-            self.send_header(
-                "Content-Security-Policy",
-                "default-src 'self'; "
-                "img-src 'self' data: https:; "
-                "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
-                "font-src 'self' https://fonts.gstatic.com; "
-                "script-src 'self'; "
-                "frame-src 'self' https://www.openstreetmap.org; "
-                "connect-src 'self'; "
-                "base-uri 'self'; "
-                "form-action 'self'",
-            )
-            for key, value in response.headers:
-                self.send_header(key, value)
-            self.send_header("Content-Length", str(len(response.body)))
-            self.end_headers()
-            self.wfile.write(response.body)
-
-        def log_message(self, fmt, *args):
-            print("%s - %s" % (self.address_string(), fmt % args))
-
-    host = os.environ.get("ALLOKO_HOST", "0.0.0.0")
-    server = ThreadingHTTPServer((host, port), Handler)
-    print(f"ALLOKODRONE ecoute sur http://{host}:{port}")
-    print(f"En local : http://127.0.0.1:{port}")
-    server.serve_forever()

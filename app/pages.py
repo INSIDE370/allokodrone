@@ -308,7 +308,7 @@ def cart(ctx, errors=None):
     for item, quote in totals["lines"]:
         name = quote.product["name"] if quote.product else "Produit retiré"
         issue = errors_block(quote.issues)
-        line = format_eur(quote.line_cents) if quote.line_cents is not None and not quote.issues else "Prix à valider"
+        line = format_eur(quote.line_cents) if quote.line_cents is not None else "Prix à valider"
         rows.append(
             f"""
             <article class="border-b border-line py-5 last:border-b-0">
@@ -344,7 +344,12 @@ def cart(ctx, errors=None):
           <p class="mt-3 {MUTED}">Les frais de livraison sont ajoutés au moment du choix du mode, uniquement si une zone est configurée.</p>
         """
     elif totals["lines"]:
-        summary = f'<p class="mt-6 {PRICE_MISSING}">Total indisponible : des prix ou des options restent à valider.</p>'
+        first_issue = (totals["issues"] or [None])[0]
+        summary = (
+            f'<p class="mt-6 {PRICE_MISSING}">{esc(first_issue)}</p>'
+            if first_issue
+            else f'<p class="mt-6 {PRICE_MISSING}">Total indisponible : options manquantes ou menu hors créneau.</p>'
+        )
     code = totals["cart"]["promo_code"] if totals["cart"] and totals["cart"]["promo_code"] else ""
     body = f"""
       <p class="{EYEBROW}">Panier</p>
@@ -443,12 +448,30 @@ def checkout(ctx, errors=None):
     return _html(ctx, "Valider", body)
 
 
+def _card_fee(order):
+    from app.money import order_card_fee_cents
+
+    return order_card_fee_cents(order)
+
+
+def _email_notice(order):
+    from app.notify import smtp_configured
+
+    if order["payment_status"] == "paid":
+        if smtp_configured():
+            return f"Un e-mail de confirmation a été envoyé à {order['email']}."
+        return "Paiement confirmé. Configurez SMTP_HOST et SMTP_FROM pour envoyer l'e-mail de confirmation."
+    if smtp_configured():
+        return "Un e-mail de confirmation sera envoyé dès que le paiement sera encaissé."
+    return "Configurez SMTP_HOST et SMTP_FROM pour envoyer l'e-mail de confirmation de paiement."
+
+
 def _payment_notice(order):
     status = order["payment_status"]
     if status == "paid" and order["payment_method"] == "stripe":
         return "Paiement encaissé. Stripe a confirmé le montant de cette commande."
     if status == "paid":
-        return "Paiement enregistré au restaurant. Aucun encaissement en ligne n'a été utilisé."
+        return "Paiement enregistré au restaurant. Aucun encaissement en ligne n'a été vérifié."
     if status == "pending":
         return "Paiement en attente. L'arrivée sur une page ne confirme pas l'encaissement."
     if status == "failed":
@@ -472,11 +495,12 @@ def confirmation(ctx, public_ref):
       <h1 class="mt-3 {H1}">Commande {esc(order['public_ref'])}</h1>
       <p class="mt-4">Statut : <strong>{esc(STATUS_LABELS.get(order['status'], order['status']))}</strong></p>
       <p class="mt-4 {NOTICE}">{esc(_payment_notice(order))}</p>
-      <p class="{MUTED}">Aucun e-mail n'est envoyé : aucun service d'e-mail n'est configuré.</p>
+      <p class="{MUTED}">{esc(_email_notice(order))}</p>
       <ul class="mt-6">{rows}</ul>
       <div class="mt-6 divide-y divide-line border-y border-line">
         <div class="flex justify-between py-2 text-sm"><span>Sous-total</span><span>{esc(format_eur(order['subtotal_cents']))}</span></div>
         <div class="flex justify-between py-2 text-sm"><span>Livraison</span><span>{esc(format_eur(order['delivery_fee_cents']))}</span></div>
+        <div class="flex justify-between py-2 text-sm"><span>Frais de carte</span><span>{esc(format_eur(_card_fee(order)))}</span></div>
         <div class="flex justify-between py-2 text-sm"><span>Réduction</span><span>{esc(format_eur(order['discount_cents']))}</span></div>
         <div class="flex justify-between py-3 font-medium"><span>Total</span><span>{esc(format_eur(order['total_cents']))}</span></div>
       </div>
@@ -498,12 +522,6 @@ def account(ctx, errors=None, mode="login"):
           <ul class="mt-4">{''.join(rows) if rows else f'<li class="{MUTED}">Aucune commande liée à ce compte.</li>'}</ul>
           <form class="mt-6" method="post" action="/compte/deconnexion">{hidden('csrf', ctx.session['csrf'])}<button class="{BTN_GHOST}" type="submit">Se déconnecter</button></form>
         """
-        return _html(ctx, "Compte", body)
-    if ctx.user and ctx.user["role"] == "admin":
-        body = f'<p>Vous êtes connecté à l\'administration.</p><p class="mt-4"><a class="{BTN}" href="/admin">Ouvrir l\'administration</a></p>'
-        return _html(ctx, "Compte", body)
-    if ctx.user and ctx.user["role"] == "driver":
-        body = f'<p>Vous êtes connecté en tant que livreur.</p><p class="mt-4"><a class="{BTN}" href="/admin/livreurs">Ouvrir mes courses</a></p>'
         return _html(ctx, "Compte", body)
     body = f"""
       <div class="grid gap-10 lg:grid-cols-2">
@@ -729,16 +747,11 @@ def admin_cuisine(ctx, query=None):
 
 
 def admin_login(ctx, errors=None):
-    admins = ctx.conn.execute("SELECT COUNT(*) AS n FROM users WHERE role = 'admin'").fetchone()["n"]
-    note = ""
-    if not admins:
-        note = f'<p class="{NOTICE}">Aucun administrateur n\'est configuré. Définissez ALLOKO_ADMIN_EMAIL et ALLOKO_ADMIN_PASSWORD avant de lancer le serveur.</p>'
     body = f"""
       <a class="inline-block" href="/"><img class="h-14 w-auto" src="/images/logo-dark.png" width="532" height="299" alt="ALLOKODRONE"></a>
       <h1 class="mt-8 {H1}">Connexion service</h1>
       <p class="mt-3 {MUTED}">Administrateur : tableau de bord complet. Livreur : suivi des courses uniquement.</p>
       <div class="mt-6">
-        {note}
         {errors_block(errors)}
         <form method="post" action="/admin/connexion">
           {hidden('csrf', ctx.session['csrf'])}
@@ -795,7 +808,7 @@ def admin_products(ctx, message=""):
     sections = []
     category = None
     cards = []
-    for product in list_products(ctx.conn):
+    for product in list_products(ctx.conn, available_only=False):
         if product["category_name"] != category:
             if cards:
                 sections.append((category, cards))

@@ -22,6 +22,10 @@ def remote_auth_token():
 
 
 def uses_remote_db():
+    """Turso désactivé par défaut (SQLite local). Activer avec ALLOKO_USE_TURSO=1."""
+    flag = os.environ.get("ALLOKO_USE_TURSO", "").strip().lower()
+    if flag not in {"1", "true", "yes"}:
+        return False
     return bool(remote_database_url())
 
 SCHEMA = """
@@ -233,6 +237,7 @@ CREATE TABLE IF NOT EXISTS orders (
   payment_status TEXT NOT NULL DEFAULT 'unpaid',
   subtotal_cents INTEGER NOT NULL,
   delivery_fee_cents INTEGER NOT NULL,
+  card_fee_cents INTEGER NOT NULL DEFAULT 0,
   discount_cents INTEGER NOT NULL,
   total_cents INTEGER NOT NULL,
   promo_code TEXT,
@@ -297,12 +302,11 @@ CREATE TABLE IF NOT EXISTS notifications (
 
 
 def connect(path=None):
-    url = remote_database_url()
-    if url:
+    if uses_remote_db():
         import turso_serverless
 
         conn = turso_serverless.connect(
-            url,
+            remote_database_url(),
             auth_token=remote_auth_token() or None,
             isolation_level=None,
         )
@@ -381,6 +385,8 @@ def init_db(path=None):
     columns = {row[1] for row in conn.execute("PRAGMA table_info(orders)")}
     if "kitchen_issue" not in columns:
         conn.execute("ALTER TABLE orders ADD COLUMN kitchen_issue TEXT")
+    if "card_fee_cents" not in columns:
+        conn.execute("ALTER TABLE orders ADD COLUMN card_fee_cents INTEGER NOT NULL DEFAULT 0")
     from app.reviews import ensure_review_tables
 
     ensure_review_tables(conn)

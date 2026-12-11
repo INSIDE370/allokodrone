@@ -13,8 +13,3 @@ export function apiUrl(path: string) {
   const clean = path.startsWith("/") ? path : `/${path}`;
   return `${API_BASE}${clean}`;
 }
-
-export function adminUrl(path = "/admin") {
-  if (API_BASE) return `${API_BASE}${path.startsWith("/") ? path : `/${path}`}`;
-  return path;
-}

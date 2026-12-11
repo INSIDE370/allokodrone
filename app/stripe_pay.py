@@ -50,6 +50,7 @@ def _order_snapshot(order):
         "payment_status",
         "subtotal_cents",
         "delivery_fee_cents",
+        "card_fee_cents",
         "discount_cents",
         "total_cents",
         "promo_code",
@@ -126,9 +127,9 @@ def ensure_order_from_checkout(conn, checkout, claim_session_id=None):
             INSERT INTO orders (
               public_ref, user_id, session_id, status, mode, customer_name, email, phone,
               address_json, pickup_point_id, slot_id, zone_id, payment_method, payment_status,
-              subtotal_cents, delivery_fee_cents, discount_cents, total_cents, promo_code,
+              subtotal_cents, delivery_fee_cents, card_fee_cents, discount_cents, total_cents, promo_code,
               idempotency_key, snapshot_json, created_at, stripe_session_id
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'stripe', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'stripe', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 reference,
@@ -146,6 +147,7 @@ def ensure_order_from_checkout(conn, checkout, claim_session_id=None):
                 data.get("payment_status") or "pending",
                 int(data.get("subtotal_cents") or 0),
                 int(data.get("delivery_fee_cents") or 0),
+                int(data.get("card_fee_cents") or 0),
                 int(data.get("discount_cents") or 0),
                 int(data.get("total_cents") or 0),
                 data.get("promo_code"),
@@ -346,6 +348,10 @@ def _apply_session(conn, order, session, force=None):
             "INSERT INTO order_events (order_id, status, created_at) VALUES (?, 'paid', ?)",
             (order["id"], now),
         )
+        paid = conn.execute("SELECT * FROM orders WHERE id = ?", (order["id"],)).fetchone()
+        from app.notify import record_payment
+
+        record_payment(conn, paid)
         return "paid"
     if force == "expired" or session.get("status") == "expired":
         if order["status"] != "cancelled" or order["payment_status"] != "cancelled":
@@ -392,6 +398,10 @@ def begin_checkout(conn, order, base):
             _apply_session(conn, order, session)
             return None, "Cette commande est déjà payée."
     reference = order["public_ref"]
+    from app.money import order_card_fee_cents
+
+    card_fee = order_card_fee_cents(order)
+    goods = max(0, int(order["total_cents"]) - card_fee)
     fields = [
         ("mode", "payment"),
         ("locale", "fr"),
@@ -401,9 +411,18 @@ def begin_checkout(conn, order, base):
         ("metadata[order_ref]", reference),
         ("line_items[0][quantity]", "1"),
         ("line_items[0][price_data][currency]", CURRENCY),
-        ("line_items[0][price_data][unit_amount]", str(order["total_cents"])),
+        ("line_items[0][price_data][unit_amount]", str(goods if goods > 0 else order["total_cents"])),
         ("line_items[0][price_data][product_data][name]", f"Commande {reference}"),
     ]
+    if card_fee > 0 and goods > 0:
+        fields.extend(
+            [
+                ("line_items[1][quantity]", "1"),
+                ("line_items[1][price_data][currency]", CURRENCY),
+                ("line_items[1][price_data][unit_amount]", str(card_fee)),
+                ("line_items[1][price_data][product_data][name]", "Frais de paiement par carte"),
+            ]
+        )
     fields.extend(_pack_order_blob(order))
     suffix = stored or "new"
     session, error = _request(

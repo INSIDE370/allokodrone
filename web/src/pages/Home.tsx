@@ -65,6 +65,7 @@ export function Home() {
   const carteSections = (() => {
     const map = new Map<string, Product[]>();
     for (const product of catalog?.products ?? []) {
+      if (!product.available || product.slug === "salade-berbere") continue;
       const key = product.categoryName || "Autres";
       const list = map.get(key) ?? [];
       list.push(product);
@@ -100,8 +101,8 @@ export function Home() {
         <div className="home-hero__stage">
           <div className="home-hero__bg" aria-hidden="true">
             <img
-              src={`${import.meta.env.BASE_URL}images/burger-hero.jpg`}
-              alt=""
+              src={`${import.meta.env.BASE_URL}images/burger-hero-opt.jpg`}
+              alt="Burger afro street food ALLOKODRONE"
               width={1310}
               height={831}
               fetchPriority="high"
@@ -352,7 +353,7 @@ export function Home() {
             <div className="relative">
               <img
                 className="aspect-[5/4] w-full object-cover md:aspect-[4/5] md:max-h-[520px]"
-                src={asset("images/bowl.jpg")}
+                src={asset("images/bowl-opt.jpg")}
                 alt="Bowl ALLOKODRONE"
                 loading="lazy"
               />

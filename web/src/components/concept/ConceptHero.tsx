@@ -13,14 +13,20 @@ export function ConceptHero({
   title,
   lead,
   imageAlt,
-  imageSrc = asset("images/bowl-univers-hero.jpg"),
+  imageSrc = asset("images/bowl-univers-hero-opt.jpg"),
 }: ConceptHeroProps) {
   const titleId = "concept-title";
 
   return (
     <section className="univers-hero" aria-labelledby={titleId}>
       <div className="univers-hero__scene" aria-hidden="true">
-        <img className="univers-hero__bg-img" src={imageSrc} alt="" decoding="async" fetchPriority="high" />
+        <img
+          className="univers-hero__bg-img"
+          src={imageSrc}
+          alt="Bowl ALLOKODRONE servi dans un emballage kraft"
+          decoding="async"
+          fetchPriority="high"
+        />
       </div>
 
       <div className="univers-hero__copy">

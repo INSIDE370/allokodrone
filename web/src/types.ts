@@ -104,6 +104,7 @@ export type TrackedOrder = {
   lines: { name: string; quantity: number; lineLabel: string }[];
   subtotalLabel: string;
   deliveryLabel: string;
+  cardFeeLabel?: string;
   discountLabel: string;
   totalLabel: string;
   events: { status: string; label?: string; at: string }[];
@@ -115,6 +116,7 @@ export type Cart = {
   subtotalLabel: string;
   discountLabel: string;
   beforeDeliveryLabel: string;
+  beforeDeliveryCents?: number | null;
   promo: string;
   promoError: string;
   issues: string[];
@@ -125,12 +127,14 @@ export type Cart = {
 export type CheckoutPayload = {
   cart: Cart;
   idempotencyKey: string;
-  zones: { id: number; name: string; feeLabel: string }[];
+  zones: { id: number; name: string; feeLabel: string; feeCents?: number }[];
   slots: PickupSlot[];
   points: PickupPoint[];
   payments: { code: string; label: string }[];
   stripeReady?: boolean;
   stripeMessage?: string;
+  cardFeePercent?: number;
+  cardFeeFixedCents?: number;
   deliveryMode?: "zones" | "distance";
   terms: string;
   customer: { nom: string; email: string; telephone: string };
@@ -151,6 +155,7 @@ export type OrderPayload = {
   lines: { name: string; quantity: number; options: string; lineLabel: string }[];
   subtotalLabel: string;
   deliveryLabel: string;
+  cardFeeLabel?: string;
   discountLabel: string;
   totalLabel: string;
   events: { status: string; label?: string; at: string }[];

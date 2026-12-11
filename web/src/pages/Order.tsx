@@ -43,19 +43,7 @@ export function Order() {
     <article className="mx-auto max-w-3xl px-4 py-7">
       <p className="text-xs uppercase tracking-[0.16em] text-terracotta">Confirmation</p>
       <h1 className="mt-3 font-display text-5xl leading-none">Commande {order.ref}</h1>
-      <p className="mt-5 border-l-2 border-saffron bg-paper-2 px-4 py-3 text-sm">
-        {order.confirmedByProvider
-          ? `${order.paymentLabel}. Stripe a confirmé l'encaissement de cette commande.`
-          : order.paymentStatus === "refunded"
-            ? `${order.paymentLabel}. Stripe a confirmé le remboursement.`
-          : order.paymentStatus === "paid"
-            ? `${order.paymentLabel}. Le restaurant a enregistré l'encaissement. Aucun paiement en ligne n'a été utilisé.`
-          : order.paymentStatus === "pending"
-            ? `${order.paymentLabel}. L'arrivée sur une page ne confirme pas le paiement.`
-            : order.paymentStatus === "failed" || order.paymentStatus === "cancelled"
-              ? `${order.paymentLabel}. ${order.paymentMethodLabel || "Paiement en ligne"}.`
-              : `${order.paymentLabel}. Mode prévu : ${order.paymentMethodLabel || order.paymentMethod}. Aucun prestataire de paiement n'a confirmé d'encaissement.`}
-      </p>
+      <p className="mt-5 border-l-2 border-saffron bg-paper-2 px-4 py-3 text-sm">{order.paymentLabel}</p>
       {order.canRetry ? (
         <button
           className={`${btn} mt-4`}
@@ -88,6 +76,7 @@ export function Order() {
       <dl className="mt-3 border-y border-line text-sm">
         <div className="flex justify-between py-2"><dt>Sous-total</dt><dd>{order.subtotalLabel}</dd></div>
         <div className="flex justify-between py-2"><dt>Livraison</dt><dd>{order.deliveryLabel}</dd></div>
+        <div className="flex justify-between py-2"><dt>Frais de carte</dt><dd>{order.cardFeeLabel || "0,00 €"}</dd></div>
         <div className="flex justify-between py-2"><dt>Réduction</dt><dd>{order.discountLabel}</dd></div>
         <div className="flex justify-between py-3 font-medium"><dt>Total</dt><dd>{order.totalLabel}</dd></div>
       </dl>

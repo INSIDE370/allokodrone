@@ -4,7 +4,7 @@ from app.schedule import DEFAULT_HOURS, DEFAULT_MIDI
 
 # Tarifs publies sur la carte menu ALLOKO DRONE (nov. 2026).
 # Riz blanc inclus dans le bowl ; riz Jollof +1 euro.
-# Salade Berbéré absente de cette carte : reste sans prix.
+# Salade Berbéré retiree de la carte (conservee en base, indisponible).
 
 BOWL_PROTEINS = [
     ("Poulet effiloché", 0, 1),
@@ -24,6 +24,24 @@ BOWL_SIDES = [
     ("Alloko", 0, 1),
     ("Accras", 0, 1),
     ("Rougail tomates", 0, 1),
+]
+
+# Boissons incluses dans les formules midi (prix formule déjà fixé).
+MIDI_DRINKS = [
+    ("Eau", 0, 1),
+    ("Jus", 0, 1),
+    ("Coca", 0, 1),
+    ("San Pellegrino", 0, 1),
+    ("Vimto", 0, 1),
+    ("Vitamalt", 0, 1),
+]
+
+# Combo étudiant : choix du plat inclus + boisson.
+MIDI_ETUDIANT_PLATS = [
+    ("Accras", 0, 1),
+    ("Spice Wings", 0, 1),
+    ("Alloko", 0, 1),
+    ("Suya Fries", 0, 1),
 ]
 
 
@@ -165,7 +183,7 @@ def seed(conn, *, publish_demo=False):
             "pby",
             PUBLISHED_PRICES["pby"][0],
             PUBLISHED_COPY["pby"],
-            image="burger.jpg",
+            image="pby.jpg",
             price_cents=PUBLISHED_PRICES["pby"][1],
             price_confirmed=1,
             featured=1,
@@ -176,6 +194,7 @@ def seed(conn, *, publish_demo=False):
             "suya-mama",
             PUBLISHED_PRICES["suya-mama"][0],
             PUBLISHED_COPY["suya-mama"],
+            image="suya-mama.jpg",
             price_cents=PUBLISHED_PRICES["suya-mama"][1],
             price_confirmed=1,
             sort_order=2,
@@ -185,6 +204,7 @@ def seed(conn, *, publish_demo=False):
             "pcy",
             PUBLISHED_PRICES["pcy"][0],
             PUBLISHED_COPY["pcy"],
+            image="pcy.jpg",
             price_cents=PUBLISHED_PRICES["pcy"][1],
             price_confirmed=1,
             sort_order=3,
@@ -212,32 +232,43 @@ def seed(conn, *, publish_demo=False):
         add_group(bowl_id, "Side", BOWL_SIDES, 4)
 
         sides = [
-            ("accras", None),
+            ("accras", "accras.jpg"),
             ("spice-wings", "wings.jpg"),
             ("alloko", "alloko.jpg"),
-            ("suya-fries", None),
-            ("salade-berbere", None),
-            ("rougail", None),
+            ("suya-fries", "suya-fries.jpg"),
+            ("rougail", "rougail.jpg"),
         ]
         for index, (slug, image) in enumerate(sides, start=1):
-            priced = PUBLISHED_PRICES.get(slug)
+            priced = PUBLISHED_PRICES[slug]
             add_product(
                 "sides",
                 slug,
-                priced[0] if priced else ("Salade Berbéré (Veggie)" if slug == "salade-berbere" else slug),
-                PUBLISHED_COPY.get(slug) or ("Crudités, sauce maison aux épices berbéré." if slug == "salade-berbere" else ""),
+                priced[0],
+                PUBLISHED_COPY.get(slug) or "",
                 image=image,
-                price_cents=priced[1] if priced else None,
-                price_confirmed=1 if priced else 0,
+                price_cents=priced[1],
+                price_confirmed=1,
                 featured=1 if slug in {"spice-wings", "alloko"} else 0,
                 sort_order=index,
             )
+        # Produit de test (prix non confirme) — masque de la carte publique.
+        add_product(
+            "sides",
+            "salade-berbere",
+            "Salade Berbéré (Veggie)",
+            "Crudités, sauce maison aux épices berbéré.",
+            available=0,
+            orderable=0,
+            featured=0,
+            sort_order=99,
+        )
 
         mafe = add_product(
             "plats",
             "og-mafe",
             PUBLISHED_PRICES["og-mafe"][0],
             PUBLISHED_COPY["og-mafe"],
+            image="og-mafe.jpg",
             price_cents=PUBLISHED_PRICES["og-mafe"][1],
             price_confirmed=1,
             sort_order=1,
@@ -249,6 +280,7 @@ def seed(conn, *, publish_demo=False):
             "og-yassa",
             PUBLISHED_PRICES["og-yassa"][0],
             PUBLISHED_COPY["og-yassa"],
+            image="og-yassa.jpg",
             price_cents=PUBLISHED_PRICES["og-yassa"][1],
             price_confirmed=1,
             sort_order=2,
@@ -260,6 +292,7 @@ def seed(conn, *, publish_demo=False):
             "nanji-combo",
             PUBLISHED_PRICES["nanji-combo"][0],
             PUBLISHED_COPY["nanji-combo"],
+            image="nanji-combo.jpg",
             price_cents=PUBLISHED_PRICES["nanji-combo"][1],
             price_confirmed=1,
             sort_order=3,
@@ -267,84 +300,93 @@ def seed(conn, *, publish_demo=False):
         add_group(nanji, "Viande", BOWL_PROTEINS, 1)
 
         drinks = [
-            ("gingembre", "Cocktail & special."),
-            ("bissap", "Cocktail & special."),
-            ("mango-colada", "Cocktail & special."),
-            ("vimto", "OG Classic."),
-            ("vitamalt", "OG Classic."),
-            ("eau", "Cannette & eau."),
-            ("san-pellegrino", "Cannette & eau."),
-            ("jus", "Cannette & eau."),
-            ("coca", "Cannette & eau."),
+            ("gingembre", "Cocktail & special.", "gingembre.jpg"),
+            ("bissap", "Cocktail & special.", "bissap.jpg"),
+            ("mango-colada", "Cocktail & special.", "mango-colada.jpg"),
+            ("vimto", "OG Classic.", "vimto.jpg"),
+            ("vitamalt", "OG Classic.", "vitamalt.jpg"),
+            ("eau", "Cannette & eau.", "eau.jpg"),
+            ("san-pellegrino", "Cannette & eau.", "san-pellegrino.jpg"),
+            ("jus", "Cannette & eau.", "jus.jpg"),
+            ("coca", "Cannette & eau.", "coca.jpg"),
         ]
-        for index, (slug, description) in enumerate(drinks, start=1):
+        for index, (slug, description, image) in enumerate(drinks, start=1):
             add_product(
                 "boissons",
                 slug,
                 PUBLISHED_PRICES[slug][0],
                 description,
+                image=image,
                 price_cents=PUBLISHED_PRICES[slug][1],
                 price_confirmed=1,
                 sort_order=index,
             )
 
         desserts = [
-            ("dekiri", PUBLISHED_COPY["dekiri"]),
-            ("banana-bread", "Cake maison."),
-            ("yam-cake", "Cake maison."),
-            ("choco-manioc", "Cake maison."),
+            ("dekiri", PUBLISHED_COPY["dekiri"], "dekiri.jpg"),
+            ("banana-bread", "Cake maison.", "banana-bread.jpg"),
+            ("yam-cake", "Cake maison.", "yam-cake.jpg"),
+            ("choco-manioc", "Cake maison.", "choco-manioc.jpg"),
         ]
-        for index, (slug, description) in enumerate(desserts, start=1):
+        for index, (slug, description, image) in enumerate(desserts, start=1):
             add_product(
                 "desserts",
                 slug,
                 PUBLISHED_PRICES[slug][0],
                 description,
+                image=image,
                 price_cents=PUBLISHED_PRICES[slug][1],
                 price_confirmed=1,
                 sort_order=index,
             )
 
-        midi_reason = (
-            "Formule publiee avec son prix. Le detail exact des boissons ou sides inclus "
-            "reste a valider par le restaurant avant toute commande."
-        )
-        add_product(
+        midi_bowl = add_product(
             "midi",
             "midi-bowl",
             PUBLISHED_PRICES["midi-bowl"][0],
             "Formule midi : bowl au choix + boisson.",
+            image="midi-bowl.jpg",
             service_window="midi",
             price_cents=PUBLISHED_PRICES["midi-bowl"][1],
             price_confirmed=1,
-            orderable=0,
-            block_reason=midi_reason,
+            orderable=1,
             sort_order=1,
         )
-        add_product(
+        add_group(midi_bowl, "Base", [("Riz blanc", 0, 1), ("Riz Jollof", 0, 1)], 1)
+        add_group(midi_bowl, "Viande", BOWL_PROTEINS, 2)
+        add_group(midi_bowl, "Sauce", BOWL_SAUCES, 3)
+        add_group(midi_bowl, "Side", BOWL_SIDES, 4)
+        add_group(midi_bowl, "Boisson", MIDI_DRINKS, 5)
+
+        midi_etudiant = add_product(
             "midi",
             "midi-etudiant",
             PUBLISHED_PRICES["midi-etudiant"][0],
             "Formule midi : combo étudiant + boisson.",
+            image="midi-etudiant.jpg",
             service_window="midi",
             price_cents=PUBLISHED_PRICES["midi-etudiant"][1],
             price_confirmed=1,
-            orderable=0,
-            block_reason=midi_reason,
+            orderable=1,
             sort_order=2,
         )
-        add_product(
+        add_group(midi_etudiant, "Plat", MIDI_ETUDIANT_PLATS, 1)
+        add_group(midi_etudiant, "Boisson", MIDI_DRINKS, 2)
+
+        midi_wings = add_product(
             "midi",
             "midi-wings",
             PUBLISHED_PRICES["midi-wings"][0],
-            "Wings + Side + Boisson.",
+            "Wings + side + boisson.",
+            image="midi-wings.jpg",
             service_window="midi",
             price_cents=PUBLISHED_PRICES["midi-wings"][1],
             price_confirmed=1,
-            orderable=0,
-            block_reason=midi_reason,
+            orderable=1,
             sort_order=3,
         )
+        add_group(midi_wings, "Side", BOWL_SIDES, 1)
+        add_group(midi_wings, "Boisson", MIDI_DRINKS, 2)
 
         conn.execute(
             "INSERT INTO settings (key, value) VALUES (?, ?)",
@@ -360,7 +402,10 @@ def seed(conn, *, publish_demo=False):
         )
         conn.execute(
             "INSERT INTO settings (key, value) VALUES (?, ?)",
-            ("terms_text", ""),
+            (
+                "terms_text",
+                "J'accepte les conditions générales de vente disponibles sur /conditions.",
+            ),
         )
         conn.execute(
             """
@@ -394,18 +439,74 @@ def _refresh_published_copy(conn):
             """,
             (name, cents, slug),
         )
-    midi_reason = (
-        "Formule publiee avec son prix. Le detail exact des boissons ou sides inclus "
-        "reste a valider par le restaurant avant toute commande."
-    )
+    product_images = {
+        "pby": "pby.jpg",
+        "suya-mama": "suya-mama.jpg",
+        "pcy": "pcy.jpg",
+        "accras": "accras.jpg",
+        "spice-wings": "wings.jpg",
+        "alloko": "alloko.jpg",
+        "suya-fries": "suya-fries.jpg",
+        "rougail": "rougail.jpg",
+        "og-mafe": "og-mafe.jpg",
+        "og-yassa": "og-yassa.jpg",
+        "nanji-combo": "nanji-combo.jpg",
+        "gingembre": "gingembre.jpg",
+        "bissap": "bissap.jpg",
+        "mango-colada": "mango-colada.jpg",
+        "vimto": "vimto.jpg",
+        "vitamalt": "vitamalt.jpg",
+        "eau": "eau.jpg",
+        "san-pellegrino": "san-pellegrino.jpg",
+        "jus": "jus.jpg",
+        "coca": "coca.jpg",
+        "dekiri": "dekiri.jpg",
+        "banana-bread": "banana-bread.jpg",
+        "yam-cake": "yam-cake.jpg",
+        "choco-manioc": "choco-manioc.jpg",
+        "midi-bowl": "midi-bowl.jpg",
+        "midi-etudiant": "midi-etudiant.jpg",
+        "midi-wings": "midi-wings.jpg",
+    }
+    for slug, image in product_images.items():
+        conn.execute(
+            "UPDATE products SET image = ? WHERE slug = ?",
+            (image, slug),
+        )
     conn.execute(
         """
         UPDATE products
-        SET orderable = 0, block_reason = ?
+        SET
+          description = CASE slug
+            WHEN 'midi-bowl' THEN 'Formule midi : bowl au choix + boisson.'
+            WHEN 'midi-etudiant' THEN 'Formule midi : combo étudiant + boisson.'
+            WHEN 'midi-wings' THEN 'Wings + side + boisson.'
+            ELSE description
+          END,
+          price_confirmed = 1,
+          orderable = 1,
+          block_reason = NULL
         WHERE slug IN ('midi-bowl', 'midi-etudiant', 'midi-wings')
-        """,
-        (midi_reason,),
+        """
     )
+    _ensure_midi_options(conn)
+    conn.execute(
+        """
+        UPDATE products
+        SET available = 0, orderable = 0, featured = 0
+        WHERE slug = 'salade-berbere'
+        """
+    )
+    terms_row = conn.execute("SELECT value FROM settings WHERE key = 'terms_text'").fetchone()
+    terms_raw = terms_row["value"] if terms_row else ""
+    if terms_raw in ("", '""', None):
+        conn.execute(
+            """
+            INSERT INTO settings (key, value) VALUES ('terms_text', ?)
+            ON CONFLICT(key) DO UPDATE SET value = excluded.value
+            """,
+            (json.dumps("J'accepte les conditions générales de vente."),),
+        )
     conn.execute(
         """
         UPDATE option_choices
@@ -441,3 +542,56 @@ def _refresh_published_copy(conn):
           )
         """
     )
+
+
+def _ensure_midi_options(conn):
+    """Ajoute les options de composition / boisson des formules midi si absentes."""
+    specs = {
+        "midi-bowl": [
+            ("Base", [("Riz blanc", 0, 1), ("Riz Jollof", 0, 1)]),
+            ("Viande", BOWL_PROTEINS),
+            ("Sauce", BOWL_SAUCES),
+            ("Side", BOWL_SIDES),
+            ("Boisson", MIDI_DRINKS),
+        ],
+        "midi-etudiant": [
+            ("Plat", MIDI_ETUDIANT_PLATS),
+            ("Boisson", MIDI_DRINKS),
+        ],
+        "midi-wings": [
+            ("Side", BOWL_SIDES),
+            ("Boisson", MIDI_DRINKS),
+        ],
+    }
+    for slug, groups in specs.items():
+        product = conn.execute("SELECT id FROM products WHERE slug = ?", (slug,)).fetchone()
+        if not product:
+            continue
+        product_id = product["id"]
+        existing = {
+            row["name"]
+            for row in conn.execute(
+                "SELECT name FROM option_groups WHERE product_id = ?",
+                (product_id,),
+            )
+        }
+        for sort_order, (group_name, choices) in enumerate(groups, start=1):
+            if group_name in existing:
+                continue
+            cur = conn.execute(
+                """
+                INSERT INTO option_groups (product_id, name, required, min_select, max_select, sort_order)
+                VALUES (?, ?, 1, 1, 1, ?)
+                """,
+                (product_id, group_name, sort_order),
+            )
+            group_id = cur.lastrowid
+            for index, (label, delta, confirmed) in enumerate(choices, start=1):
+                conn.execute(
+                    """
+                    INSERT INTO option_choices (
+                      group_id, name, price_delta_cents, price_delta_confirmed, available, sort_order
+                    ) VALUES (?, ?, ?, ?, 1, ?)
+                    """,
+                    (group_id, label, delta, confirmed, index),
+                )

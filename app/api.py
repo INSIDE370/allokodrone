@@ -5,7 +5,7 @@ from app.auth import authenticate, destroy_session, register_customer, rotate_se
 from app.cart import add_item, cart_count, remove_item, set_promo, update_quantity
 from app.catalog import featured_products, groups_for_product, list_products, product_by_slug
 from app.delivery import customer_delivery_open
-from app.money import format_eur
+from app.money import format_eur, order_card_fee_cents, stripe_fee_settings
 from app.orders import (
     STATUS_LABELS,
     active_points,
@@ -285,6 +285,8 @@ def _reviews(ctx, query=None):
 
 
 def _post_review(ctx, payload):
+    if str(payload.get("website") or "").strip():
+        return json_response({"ok": False, "errors": ["Requete refusee."]}, 400)
     item, errors = review_store.create_from_order(
         ctx.conn,
         payload,
@@ -477,8 +479,8 @@ CATEGORY_FALLBACK_IMAGE = {
     "bowls": "bowl.jpg",
     "sides": "wings.jpg",
     "plats": "bowl.jpg",
-    "boissons": "alloko.jpg",
-    "desserts": "alloko.jpg",
+    "boissons": "bissap.jpg",
+    "desserts": "dekiri.jpg",
     "midi": "bowl.jpg",
 }
 
@@ -496,7 +498,7 @@ def _category_rows(conn):
             LIMIT 1
           ) AS image
         FROM categories c
-        LEFT JOIN products p ON p.category_id = c.id
+        LEFT JOIN products p ON p.category_id = c.id AND p.available = 1
         GROUP BY c.id
         ORDER BY c.sort_order, c.id
         """
@@ -630,7 +632,7 @@ def _cart(ctx):
                 "summary": quote.summary,
                 "notes": quote.notes,
                 "quantity": item["quantity"],
-                "lineLabel": _money(quote.line_cents) if not quote.issues else "Prix à valider",
+                "lineLabel": _money(quote.line_cents),
                 "issues": quote.issues,
                 "image": image,
             }
@@ -648,6 +650,7 @@ def _cart(ctx):
         "subtotalLabel": _money(subtotal) if lines else "",
         "discountLabel": format_eur(discount) if priced else "",
         "beforeDeliveryLabel": _money(before) if priced else "",
+        "beforeDeliveryCents": before if priced else None,
         "promo": code,
         "promoError": totals["promo_error"] or "",
         "issues": list(dict.fromkeys(totals["issues"])),
@@ -721,11 +724,12 @@ def _checkout(ctx):
         terms = ""
     user = ctx.user
     ready, ready_error = stripe_ready(ctx.conn)
+    fee_percent, fee_fixed = stripe_fee_settings()
     return {
         "cart": cart,
         "idempotencyKey": key,
         "zones": [
-            {"id": zone["id"], "name": zone["name"], "feeLabel": format_eur(zone["fee_cents"])}
+            {"id": zone["id"], "name": zone["name"], "feeLabel": format_eur(zone["fee_cents"]), "feeCents": zone["fee_cents"]}
             for zone in active_zones(ctx.conn)
         ],
         "slots": _slot_rows(ctx),
@@ -733,6 +737,8 @@ def _checkout(ctx):
         "payments": checkout_methods(ctx.conn),
         "stripeReady": ready,
         "stripeMessage": "" if ready else (ready_error or "Le paiement en ligne n'est pas disponible."),
+        "cardFeePercent": fee_percent,
+        "cardFeeFixedCents": fee_fixed,
         "deliveryMode": _delivery_mode(ctx),
         "terms": terms.strip(),
         "customer": {
@@ -946,6 +952,7 @@ def _order_suivi(ctx, order):
         ],
         "subtotalLabel": format_eur(order["subtotal_cents"]),
         "deliveryLabel": format_eur(order["delivery_fee_cents"]),
+        "cardFeeLabel": format_eur(order_card_fee_cents(order)),
         "discountLabel": format_eur(order["discount_cents"]),
         "totalLabel": format_eur(order["total_cents"]),
         "events": [{"status": event["label"], "at": event["at"]} for event in view["events"]],
@@ -1006,10 +1013,48 @@ def _confirmation(ctx, public_ref):
         ],
         "subtotalLabel": format_eur(order["subtotal_cents"]),
         "deliveryLabel": format_eur(order["delivery_fee_cents"]),
+        "cardFeeLabel": format_eur(order_card_fee_cents(order)),
         "discountLabel": format_eur(order["discount_cents"]),
         "totalLabel": format_eur(order["total_cents"]),
         "events": [{"status": event["label"], "at": event["at"]} for event in view["events"]],
     }
+
+
+def _account_order_lines(conn, order):
+    try:
+        raw = json.loads(order["snapshot_json"] or "[]")
+    except (TypeError, json.JSONDecodeError):
+        raw = []
+    product_ids = [int(line["product_id"]) for line in raw if isinstance(line, dict) and line.get("product_id")]
+    images = {}
+    if product_ids:
+        placeholders = ",".join("?" for _ in product_ids)
+        for row in conn.execute(
+            f"SELECT id, image FROM products WHERE id IN ({placeholders})",
+            product_ids,
+        ):
+            if row["image"]:
+                images[int(row["id"])] = f"/images/{row['image']}"
+    lines = []
+    for line in raw:
+        if not isinstance(line, dict):
+            continue
+        product_id = line.get("product_id")
+        image = line.get("image")
+        if image and not str(image).startswith("/"):
+            image = f"/images/{image}"
+        elif not image and product_id in images:
+            image = images[int(product_id)]
+        lines.append(
+            {
+                "name": line.get("name") or "Plat",
+                "quantity": int(line.get("quantity") or 1),
+                "options": line.get("options") or "",
+                "lineLabel": format_eur(line.get("line_cents")),
+                "image": image,
+            }
+        )
+    return lines
 
 
 def _account(ctx):
@@ -1017,11 +1062,19 @@ def _account(ctx):
     orders = []
     if user and user["role"] == "customer":
         for order in orders_for_user(ctx.conn, ctx.user["id"]):
+            view = payment_view(ctx.conn, order)
+            lines = _account_order_lines(ctx.conn, order)
+            cover = next((line["image"] for line in lines if line.get("image")), None)
             orders.append(
                 {
                     "ref": order["public_ref"],
+                    "status": order["status"],
                     "statusLabel": STATUS_LABELS.get(order["status"], order["status"]),
+                    "paymentLabel": view["paymentLabel"],
                     "totalLabel": format_eur(order["total_cents"]),
+                    "createdAt": order["created_at"],
+                    "coverImage": cover,
+                    "lines": lines,
                 }
             )
     return {"user": user, "orders": orders}
@@ -1039,6 +1092,9 @@ def _login(ctx, payload):
 
 
 def _register(ctx, payload):
+    # Honeypot anti-spam : les bots remplissent souvent "website".
+    if str(payload.get("website") or "").strip():
+        return json_response({"ok": False, "errors": ["Requete refusee."]}, 400)
     user_id, error = register_customer(
         ctx.conn,
         payload.get("email"),

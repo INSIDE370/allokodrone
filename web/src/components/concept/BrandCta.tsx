@@ -15,7 +15,7 @@ export function BrandCta({
   address,
   mapsUrl,
   hoursLines = ["Lundi – samedi : 11h30 – 22h30", "Dimanche : 17h00 – 22h30"],
-  instagram = "https://www.instagram.com/allokodrone/",
+  instagram = "https://www.instagram.com/alloko_drone/",
 }: BrandCtaProps) {
   return (
     <section className="univers-cta concept-reveal">
@@ -86,7 +86,7 @@ export function BrandCta({
             <div>
               <strong>Instagram</strong>
               <a href={instagram} target="_blank" rel="noopener noreferrer">
-                @allokodrone
+                @alloko_drone
               </a>
             </div>
           </li>

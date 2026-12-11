@@ -1,2 +1,6 @@
-# Backend AllokoDrone — stdlib + Turso (SQLite distant pour Vercel)
-turso_serverless>=0.1.0
+# Backend ALLOKODRONE — production
+fastapi>=0.115.0,<1
+uvicorn[standard]>=0.32.0,<1
+
+# Optionnel : uniquement si ALLOKO_USE_TURSO=1
+# turso_serverless>=0.1.0

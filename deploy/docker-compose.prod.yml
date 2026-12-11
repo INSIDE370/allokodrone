@@ -1,0 +1,40 @@
+# Prod — isolé, exposé uniquement en local pour Nginx (pas de port public Docker).
+# Usage (sur le VPS Ubuntu) :
+#   docker compose -f deploy/docker-compose.prod.yml --env-file /etc/allokodrone/env up -d --build
+name: allokodrone
+
+services:
+  web:
+    container_name: allokodrone-web
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    # Nginx sur l'hôte → 127.0.0.1:8100 (Tikerama garde 8080/8090/8091)
+    ports:
+      - "127.0.0.1:${ALLOKO_HOST_PORT:-8100}:8090"
+    env_file:
+      - ${ALLOKO_ENV_FILE:-/etc/allokodrone/env}
+    environment:
+      ALLOKO_HOST: "0.0.0.0"
+      ALLOKO_PORT: "8090"
+      ALLOKO_DB: /data/allokodrone.db
+      ALLOKO_USE_TURSO: "0"
+    volumes:
+      - allokodrone_data:/data
+    restart: unless-stopped
+    networks:
+      - allokodrone_net
+    security_opt:
+      - no-new-privileges:true
+    read_only: false
+    tmpfs:
+      - /tmp
+
+volumes:
+  allokodrone_data:
+    name: allokodrone_data
+
+networks:
+  allokodrone_net:
+    name: allokodrone_net
+    internal: false

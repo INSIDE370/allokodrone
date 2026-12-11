@@ -62,6 +62,7 @@ export function TrackCards({ orders }: { orders: TrackedOrder[] }) {
             <dl className="mt-3 text-sm text-ink-soft">
               <div className="flex justify-between py-0.5"><dt>Sous-total</dt><dd className="tabular-nums">{order.subtotalLabel}</dd></div>
               <div className="flex justify-between py-0.5"><dt>Livraison</dt><dd className="tabular-nums">{order.deliveryLabel}</dd></div>
+              <div className="flex justify-between py-0.5"><dt>Frais de carte</dt><dd className="tabular-nums">{order.cardFeeLabel || "0,00 €"}</dd></div>
               <div className="flex justify-between py-0.5"><dt>Réduction</dt><dd className="tabular-nums">{order.discountLabel}</dd></div>
               <div className="mt-2 flex justify-between border-t border-line pt-2 font-medium text-ink"><dt>Total</dt><dd className="tabular-nums text-terracotta">{order.totalLabel}</dd></div>
             </dl>

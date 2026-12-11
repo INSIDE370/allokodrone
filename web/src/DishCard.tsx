@@ -57,8 +57,8 @@ const CATEGORY_IMAGES: Record<string, string> = {
   bowls: "/images/bowl.jpg",
   sides: "/images/wings.jpg",
   plats: "/images/bowl.jpg",
-  boissons: "/images/alloko.jpg",
-  desserts: "/images/alloko.jpg",
+  boissons: "/images/bissap.jpg",
+  desserts: "/images/dekiri.jpg",
   midi: "/images/bowl.jpg",
 };
 

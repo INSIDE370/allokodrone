@@ -93,7 +93,7 @@ export function Checkout() {
   const [errors, setErrors] = useState<string[]>([]);
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<keyof Draft, string>>>({});
   const [pending, setPending] = useState(false);
-  const [quote, setQuote] = useState<{ feeLabel: string; meters: number } | null>(null);
+  const [quote, setQuote] = useState<{ feeLabel: string; feeCents?: number; meters: number } | null>(null);
   const [quoteError, setQuoteError] = useState("");
   const [quoting, setQuoting] = useState(false);
 
@@ -170,7 +170,7 @@ export function Checkout() {
     let cancel = false;
     const timer = window.setTimeout(() => {
       setQuoting(true);
-      api<{ feeLabel: string; meters: number }>("/api/livraison/estimer", {
+      api<{ feeLabel: string; feeCents?: number; meters: number }>("/api/livraison/estimer", {
         method: "POST",
         body: { rue: draft.rue, codePostal: draft.codePostal, ville: draft.ville },
       })
@@ -251,8 +251,13 @@ export function Checkout() {
     } else if (!form.paiement || !offered.some((method) => method.code === form.paiement)) {
       add("paiement", form.mode === "pickup" ? "Le Click & Collect se règle par carte." : "Choisissez un moyen de règlement.");
     }
-    if (payload.terms && !form.conditions) add("conditions", "Acceptez les conditions publiées par le restaurant.");
-    if (!payload.cart.priced) next.push("Le total ne peut pas être calculé tant que des prix restent à valider.");
+    if (!form.conditions) add("conditions", "Acceptez les conditions générales de vente.");
+    if (!payload.cart.priced) {
+      next.push(
+        payload.cart.issues[0]
+          || "Total indisponible : options manquantes ou menu hors créneau.",
+      );
+    }
     return { fields, next };
   }
 
@@ -451,20 +456,26 @@ export function Checkout() {
               )}
               {draft.mode === "pickup" ? <div className="mt-2"><FieldMessage message={fieldErrors.paiement} /></div> : null}
             </fieldset>
-            {data.terms ? (
-              <div className="mt-4">
-                <label className="flex min-h-12 items-start gap-3 text-sm">
-                  <input type="checkbox" required aria-required="true" aria-invalid={Boolean(fieldErrors.conditions)} checked={draft.conditions} onChange={(event) => set("conditions", event.target.checked)} />
-                  <span>{data.terms}<Star /></span>
-                </label>
-                <FieldMessage message={fieldErrors.conditions} />
-              </div>
-            ) : (
-              <p className="mt-4 text-sm text-ink-soft">Les conditions générales de vente ne sont pas encore publiées.</p>
-            )}
-            {draft.paiement === "stripe" ? (
-              <p className="border-l-2 border-saffron bg-paper-2 px-4 py-3 text-sm">Le paiement se fait sur la page sécurisée de Stripe.</p>
-            ) : null}
+            <div className="mt-4">
+              <label className="flex min-h-12 items-start gap-3 text-sm">
+                <input
+                  type="checkbox"
+                  required
+                  aria-required="true"
+                  aria-invalid={Boolean(fieldErrors.conditions)}
+                  checked={draft.conditions}
+                  onChange={(event) => set("conditions", event.target.checked)}
+                />
+                <span>
+                  J&apos;accepte les{" "}
+                  <Link className="text-terracotta underline" to="/conditions" target="_blank" rel="noopener noreferrer">
+                    conditions générales de vente
+                  </Link>
+                  <Star />
+                </span>
+              </label>
+              <FieldMessage message={fieldErrors.conditions} />
+            </div>
             <div id="erreurs-commande" className="empty:hidden"><Alert errors={errors} /></div>
             <button className={btn} type="submit" disabled={pending || !data.cart.priced || (draft.mode === "pickup" ? !data.payments.some((method) => method.code === "stripe") : !data.payments.some((method) => method.code !== "pay_at_pickup"))}>
               {pending ? "Paiement en cours…" : draft.mode === "pickup" || draft.paiement === "stripe" ? "Payer" : "Valider la commande"}
@@ -481,16 +492,75 @@ export function Checkout() {
                 </li>
               ))}
             </ul>
-            <p className="mt-4 text-sm">
-              {data.cart.priced ? `Avant livraison : ${data.cart.beforeDeliveryLabel}` : "Total indisponible tant que les prix ne sont pas confirmés."}
-            </p>
-            {draft.mode === "delivery" && quote ? <p className="mt-2 text-sm">Livraison calculée : {quote.feeLabel}</p> : null}
+            {data.cart.priced ? (
+              <CheckoutTotals data={data} draft={draft} quote={quote} />
+            ) : (
+              <p className="mt-4 text-sm">
+                {data.cart.issues[0]
+                  || "Total indisponible : options manquantes ou menu hors créneau."}
+              </p>
+            )}
           </aside>
         </div>
       ) : (
         <div className="mt-6"><Alert errors={errors} /></div>
       )}
     </form>
+  );
+}
+
+function formatCents(cents: number) {
+  const sign = cents < 0 ? "-" : "";
+  const value = Math.abs(Math.round(cents));
+  return `${sign}${Math.floor(value / 100)},${String(value % 100).padStart(2, "0")} €`;
+}
+
+function cardFeeCents(base: number, percent = 1.5, fixed = 25) {
+  if (base <= 0) return 0;
+  const rate = Math.max(0, Math.min(percent, 10)) / 100;
+  if (rate >= 1) return Math.max(0, fixed);
+  return Math.max(0, Math.ceil((base + fixed) / (1 - rate)) - base);
+}
+
+function CheckoutTotals({
+  data,
+  draft,
+  quote,
+}: {
+  data: CheckoutPayload;
+  draft: Draft;
+  quote: { feeLabel: string; feeCents?: number; meters: number } | null;
+}) {
+  const before = data.cart.beforeDeliveryCents ?? 0;
+  let delivery = 0;
+  let deliveryLabel = "0,00 €";
+  if (draft.mode === "delivery") {
+    if (data.deliveryMode === "distance" && quote) {
+      delivery = quote.feeCents ?? 0;
+      deliveryLabel = quote.feeLabel;
+    } else {
+      const zone = data.zones.find((item) => String(item.id) === draft.zoneId);
+      if (zone) {
+        delivery = zone.feeCents ?? 0;
+        deliveryLabel = zone.feeLabel;
+      }
+    }
+  }
+  const payByCard = draft.paiement === "stripe" || draft.mode === "pickup";
+  const goods = before + delivery;
+  const card = payByCard ? cardFeeCents(goods, data.cardFeePercent, data.cardFeeFixedCents) : 0;
+  const total = goods + card;
+  return (
+    <dl className="mt-4 space-y-2 border-t border-line pt-4 text-sm">
+      <div className="flex justify-between gap-3"><dt>Sous-total</dt><dd className="tabular-nums">{data.cart.beforeDeliveryLabel}</dd></div>
+      {draft.mode === "delivery" ? (
+        <div className="flex justify-between gap-3"><dt>Livraison</dt><dd className="tabular-nums">{deliveryLabel}</dd></div>
+      ) : null}
+      {payByCard ? (
+        <div className="flex justify-between gap-3"><dt>Frais de carte</dt><dd className="tabular-nums">{formatCents(card)}</dd></div>
+      ) : null}
+      <div className="flex justify-between gap-3 border-t border-line pt-2 font-medium"><dt>Total</dt><dd className="tabular-nums text-terracotta">{formatCents(total)}</dd></div>
+    </dl>
   );
 }
 

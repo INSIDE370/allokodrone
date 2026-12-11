@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+import http.cookiejar
 import json
+import os
 import urllib.error
 import urllib.request
-import http.cookiejar
 
-BASE = "https://allokodrone.vercel.app"
+BASE = (os.environ.get("ALLOKO_PUBLIC_URL") or "http://127.0.0.1:8100").rstrip("/")
 jar = http.cookiejar.CookieJar()
 opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
 results: list[tuple[str, bool, str]] = []

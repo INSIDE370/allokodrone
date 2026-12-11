@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 import { asset } from "./base";
 import { CalendarMark, InstagramMark, PinMark, PlaneMark } from "./components/brand/Marks";
+import { TrackMark, UserMark } from "./components/ClientSpaceVisual";
+import { AudienceBeacon, CookieConsent } from "./components/CookieConsent";
 import { PromotionPopup } from "./components/PromotionPopup";
 import { ServiceBar } from "./ServiceBar";
 import { useSession } from "./session";
@@ -50,6 +52,7 @@ export function Shell() {
   const count = session?.cartCount ?? 0;
   const restaurant = session?.restaurant;
   const home = pathname === "/";
+  const isCustomer = session?.user?.role === "customer";
   const entries: [string, React.ReactNode][] = [
     ["/", "Accueil"],
     ["/carte", "La carte"],
@@ -120,6 +123,29 @@ export function Shell() {
                   </Item>
                 </li>
               ))}
+              <li className="client-nav relative">
+                <Item to="/compte" className="client-nav__trigger">
+                  Espace client
+                </Item>
+                {!isCustomer ? (
+                  <div className="client-nav__flyout" role="tooltip">
+                    <div className="client-nav__flyout-inner">
+                      <TrackMark className="h-16 w-20 shrink-0" />
+                      <div className="min-w-0">
+                        <p className="font-display text-xl leading-none text-ink">Espace client</p>
+                        <p className="mt-2 text-[13px] leading-snug text-ink-soft">
+                          Connectez-vous à votre compte pour suivre vos commandes.
+                        </p>
+                        <Link className="client-nav__cta" to="/compte">
+                          <UserMark className="h-4 w-4" />
+                          <span>Se connecter</span>
+                          <span aria-hidden="true">›</span>
+                        </Link>
+                      </div>
+                    </div>
+                  </div>
+                ) : null}
+              </li>
             </ul>
           </nav>
 
@@ -168,6 +194,17 @@ export function Shell() {
               {label}
             </Item>
           ))}
+          <Item
+            className="!block !rounded-xl !px-3 !py-3.5 !text-[13px] !tracking-[0.18em] !opacity-100 hover:!bg-paper-2/10"
+            to="/compte"
+          >
+            Espace client
+          </Item>
+          {!isCustomer ? (
+            <p className="px-3 pt-1 text-[12px] leading-relaxed text-paper-2/65">
+              Connectez-vous pour consulter le suivi de vos commandes.
+            </p>
+          ) : null}
           <Link
             className="cs-btn mt-3 w-full justify-center"
             to={count > 0 ? "/panier" : "/carte"}
@@ -215,6 +252,9 @@ export function Shell() {
             </Link>
             <Link className="hover:text-saffron" to="/contact">
               Le spot
+            </Link>
+            <Link className="hover:text-saffron" to="/compte">
+              Espace client
             </Link>
           </nav>
 
@@ -269,8 +309,16 @@ export function Shell() {
           </div>
         </div>
 
-        <div className="cs-wrap border-t border-paper-2/15 py-5 text-xs tracking-[0.06em] text-paper-2/45">
-          © 2026 ALLOKODRONE. Tous droits réservés.
+        <div className="cs-wrap flex flex-col gap-3 border-t border-paper-2/15 py-5 text-xs tracking-[0.06em] text-paper-2/45 sm:flex-row sm:items-center sm:justify-between">
+          <p>© 2026 ALLOKODRONE. Tous droits réservés.</p>
+          <nav className="flex flex-wrap gap-x-4 gap-y-2" aria-label="Informations légales">
+            <Link className="hover:text-saffron" to="/conditions">
+              CGV
+            </Link>
+            <Link className="hover:text-saffron" to="/confidentialite">
+              Confidentialité
+            </Link>
+          </nav>
         </div>
 
         <div className="cs-foot-marquee" aria-hidden="true">
@@ -285,6 +333,8 @@ export function Shell() {
       </footer>
 
       <PromotionPopup pathname={pathname} />
+      <CookieConsent />
+      <AudienceBeacon />
     </div>
   );
 }

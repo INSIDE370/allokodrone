@@ -68,7 +68,7 @@ export function Cart() {
           <ul className="mt-4 border-t border-line">
             {cart.lines.map((line) => (
               <li key={line.id} className="grid gap-4 border-b border-line py-5 sm:grid-cols-[5rem_1fr]">
-                {line.image ? <img className="h-20 w-20 object-cover" src={line.image} alt="" /> : <span />}
+                {line.image ? <img className="h-20 w-20 object-cover" src={line.image} alt={line.name} /> : <span />}
                 <div>
                   <div className="flex items-baseline justify-between gap-4">
                     <h2 className="font-display text-2xl">
@@ -132,7 +132,10 @@ export function Cart() {
                   ) : null}
                 </dl>
               ) : (
-                <p className="text-sm text-terracotta-deep">Total indisponible : des prix ou des options restent à valider.</p>
+                <p className="text-sm text-terracotta-deep">
+                  {cart.issues[0]
+                    || "Total indisponible : options manquantes ou menu hors créneau."}
+                </p>
               )}
               <form
                 className="mt-5 flex gap-2"

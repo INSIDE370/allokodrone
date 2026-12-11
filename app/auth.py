@@ -96,7 +96,7 @@ def ensure_admin(conn, email, password):
         (email,),
     ).fetchone()
     if existing:
-        # Aligne le hash sur les variables d'environnement (Vercel / prod)
+        # Aligne le hash sur les variables d'environnement (prod / Docker)
         # une seule fois par process pour éviter le coût PBKDF2 à chaque requête.
         marker = f"{email}:{existing['id']}"
         if marker not in _admin_synced:

@@ -7,6 +7,8 @@ import { AdminRedirect } from "./pages/AdminRedirect";
 import { Cart } from "./pages/Cart";
 import { Checkout } from "./pages/Checkout";
 import { Avis, Concept, Guide, Signature } from "./pages/Chapters";
+import { Conditions } from "./pages/Conditions";
+import { Confidentialite } from "./pages/Confidentialite";
 import { Contact } from "./pages/Contact";
 import { Home } from "./pages/Home";
 import { Menu } from "./pages/Menu";
@@ -40,6 +42,8 @@ export function App() {
             <Route path="/paiement/echec" element={<PaymentFailure />} />
             <Route path="/compte" element={<Account />} />
             <Route path="/contact" element={<Contact />} />
+            <Route path="/confidentialite" element={<Confidentialite />} />
+            <Route path="/conditions" element={<Conditions />} />
             <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>

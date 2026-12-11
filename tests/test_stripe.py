@@ -70,12 +70,19 @@ class FakeStripe:
                 for key, value in fields.items()
                 if key.startswith("metadata[") and key.endswith("]")
             }
+            amount_total = 0
+            for index in range(0, 8):
+                unit = fields.get(f"line_items[{index}][price_data][unit_amount]")
+                if unit is None:
+                    break
+                qty = int(fields.get(f"line_items[{index}][quantity]") or "1")
+                amount_total += int(unit) * qty
             session = {
                 "id": session_id,
                 "url": f"https://checkout.stripe.com/c/pay/{session_id}",
                 "status": "open",
                 "payment_status": "unpaid",
-                "amount_total": int(fields["line_items[0][price_data][unit_amount]"]),
+                "amount_total": amount_total,
                 "currency": fields["line_items[0][price_data][currency]"],
                 "metadata": metadata,
                 "client_reference_id": fields["client_reference_id"],
@@ -136,6 +143,7 @@ class StripeTests(unittest.TestCase):
             "mode": "pickup",
             "slot_id": str(self.slot),
             "paiement": "stripe",
+            "conditions": "1",
         }
         payload.update(extra)
         return payload
@@ -304,12 +312,18 @@ class StripeTests(unittest.TestCase):
         self.assertEqual(row["payment_status"], "cancelled")
 
     def test_client_price_is_ignored(self):
+        from app.money import stripe_card_fee_cents
+
         order = self.order(total_cents="1", montant="1")
-        self.assertEqual(order["total_cents"], 900)
+        expected = 900 + stripe_card_fee_cents(900)
+        self.assertEqual(order["subtotal_cents"], 900)
+        self.assertEqual(order["card_fee_cents"], stripe_card_fee_cents(900))
+        self.assertEqual(order["total_cents"], expected)
         _url, error = begin_checkout(self.conn, order, "http://127.0.0.1:8080")
         self.assertIsNone(error)
         session = next(iter(self.fake.sessions.values()))
-        self.assertEqual(session["amount_total"], 900)
+        self.assertEqual(session["amount_total"], expected)
+        self.assertEqual(self.fake.last_fields.get("line_items[1][price_data][unit_amount]"), str(order["card_fee_cents"]))
 
     def test_webhook_route_skips_csrf(self):
         order = self.order()

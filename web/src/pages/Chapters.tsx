@@ -259,6 +259,8 @@ export function Avis() {
     setErrors([]);
     setSent(false);
     try {
+      const form = event.currentTarget;
+      const honeypot = form instanceof HTMLFormElement ? String(new FormData(form).get("website") || "") : "";
       const payload = await api<ReviewBoard & { ok: boolean }>("/api/avis", {
         method: "POST",
         body: {
@@ -270,6 +272,7 @@ export function Avis() {
           noteLivraison: deliveryNote || undefined,
           noteService: serviceNote || undefined,
           photo: photo || undefined,
+          website: honeypot,
         },
       });
       setBoard(payload);
@@ -435,6 +438,10 @@ export function Avis() {
             <p className="mt-2 text-sm text-ink-soft" role="status">{eligible.reason}</p>
           ) : null}
           <form className="mt-4 space-y-3" onSubmit={(event) => void send(event)}>
+            <label className="hp-field" aria-hidden="true">
+              <span>Site web</span>
+              <input name="website" type="text" tabIndex={-1} autoComplete="off" defaultValue="" />
+            </label>
             <div className="grid gap-3 sm:grid-cols-2">
               <label className={field}>
                 N° de commande
@@ -545,7 +552,12 @@ export function Avis() {
                   ) : null}
                   <p className="mt-3 flex-1 text-sm leading-relaxed">« {item.body} »</p>
                   {item.photoUrl ? (
-                    <img className="mt-3 max-h-40 w-full object-cover" src={item.photoUrl} alt="" loading="lazy" />
+                    <img
+                      className="mt-3 max-h-40 w-full object-cover"
+                      src={item.photoUrl}
+                      alt={`Photo jointe à l'avis de ${item.author || "client"}`}
+                      loading="lazy"
+                    />
                   ) : null}
                   {(item.foodStars || item.deliveryStars || item.serviceStars) ? (
                     <dl className="mt-3 grid grid-cols-3 gap-2 text-xs text-ink-soft">

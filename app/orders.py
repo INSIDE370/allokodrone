@@ -263,8 +263,8 @@ def place_order(conn, session_id, user_id, form, clock=None):
         errors.append("Votre panier est vide.")
     if totals["issues"]:
         errors.extend(dict.fromkeys(totals["issues"]))
-    if not totals["priced"]:
-        errors.append("Le total ne peut pas etre calcule tant que des prix restent a valider.")
+    if not totals["priced"] and not totals["issues"]:
+        errors.append("Total indisponible : options manquantes ou menu hors creneau.")
 
     customer_errors, name, email, phone = _customer_errors(
         form.get("nom"), form.get("email"), form.get("telephone")
@@ -394,16 +394,21 @@ def place_order(conn, session_id, user_id, form, clock=None):
     elif not method:
         errors.append("Choisissez un moyen de reglement propose par le restaurant.")
 
-    terms = load_json_setting(conn, "terms_text", "")
-    if isinstance(terms, str) and terms.strip() and form.get("conditions") != "1":
-        errors.append("Acceptez les conditions publiees par le restaurant.")
+    if form.get("conditions") != "1":
+        errors.append("Acceptez les conditions generales de vente.")
 
     if errors:
         return None, list(dict.fromkeys(errors))
 
+    from app.money import stripe_card_fee_cents
+
     subtotal = totals["subtotal"]
     discount = totals["discount"]
-    total = subtotal - discount + fee
+    card_fee = 0
+    base_total = subtotal - discount + fee
+    if method and method["code"] == "stripe":
+        card_fee = stripe_card_fee_cents(base_total)
+    total = base_total + card_fee
     if method and method["code"] == "stripe" and total < 50:
         return None, ["Le montant est inférieur au minimum accepté pour un paiement en ligne."]
     snapshot = []
@@ -412,6 +417,7 @@ def place_order(conn, session_id, user_id, form, clock=None):
             {
                 "product_id": quote.product["id"],
                 "name": quote.product["name"],
+                "image": quote.product["image"] if quote.product and quote.product["image"] else None,
                 "quantity": quote.quantity,
                 "unit_cents": quote.unit_cents,
                 "line_cents": quote.line_cents,
@@ -433,7 +439,9 @@ def place_order(conn, session_id, user_id, form, clock=None):
             fee = int(quote["fee_cents"])
             distance_meters = int(quote["meters"])
             zone_id = None
-            total = subtotal - discount + fee
+            base_total = subtotal - discount + fee
+            card_fee = stripe_card_fee_cents(base_total) if method["code"] == "stripe" else 0
+            total = base_total + card_fee
         elif mode == "delivery":
             zone = conn.execute(
                 """
@@ -446,7 +454,9 @@ def place_order(conn, session_id, user_id, form, clock=None):
                 conn.execute("ROLLBACK")
                 return None, ["La zone de livraison n'est plus disponible."]
             fee = int(zone["fee_cents"])
-            total = subtotal - discount + fee
+            base_total = subtotal - discount + fee
+            card_fee = stripe_card_fee_cents(base_total) if method["code"] == "stripe" else 0
+            total = base_total + card_fee
         if method["code"] == "stripe":
             still_ready, still_error = stripe_ready(conn)
             if not still_ready:
@@ -471,9 +481,9 @@ def place_order(conn, session_id, user_id, form, clock=None):
             INSERT INTO orders (
               public_ref, user_id, session_id, status, mode, customer_name, email, phone,
               address_json, pickup_point_id, slot_id, zone_id, payment_method, payment_status,
-              subtotal_cents, delivery_fee_cents, discount_cents, total_cents, promo_code,
+              subtotal_cents, delivery_fee_cents, card_fee_cents, discount_cents, total_cents, promo_code,
               idempotency_key, snapshot_json, created_at
-            ) VALUES (?, ?, ?, 'received', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, 'received', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 public_ref,
@@ -491,6 +501,7 @@ def place_order(conn, session_id, user_id, form, clock=None):
                 "pending" if method["code"] == "stripe" else "unpaid",
                 subtotal,
                 fee,
+                card_fee,
                 discount,
                 total,
                 totals["cart"]["promo_code"] if discount else None,
@@ -722,4 +733,8 @@ def mark_collected(conn, order_id):
         "INSERT INTO order_events (order_id, status, created_at) VALUES (?, 'paid', ?)",
         (order_id, iso(utc_now())),
     )
+    paid = conn.execute("SELECT * FROM orders WHERE id = ?", (order_id,)).fetchone()
+    from app.notify import record_payment
+
+    record_payment(conn, paid)
     return None

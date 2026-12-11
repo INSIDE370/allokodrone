@@ -22,7 +22,7 @@ export function Concept() {
         title="Une idée, deux inspirations."
         lead="ALLOKODRONE, c'est la rencontre entre la richesse des saveurs africaines et une vision moderne de la street food."
         imageAlt="Bowl AlloKoDrone avec alloko, viande, oignons, riz et sauce"
-        imageSrc={asset("images/bowl-univers-hero.jpg")}
+        imageSrc={asset("images/bowl-univers-hero-opt.jpg")}
       />
       <div className="univers-anim univers-anim--section univers-anim--4">
         <InspirationDuo />
@@ -44,7 +44,7 @@ export function Concept() {
               "Dimanche : 17h00 – 22h30",
             ]
           }
-          instagram={restaurant?.instagram || "https://www.instagram.com/allokodrone/"}
+          instagram={restaurant?.instagram || "https://www.instagram.com/alloko_drone/"}
         />
       </div>
     </article>

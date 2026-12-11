@@ -2,7 +2,7 @@ def categories(conn):
     return conn.execute("SELECT * FROM categories ORDER BY sort_order, id").fetchall()
 
 
-def list_products(conn, category_slug=None, query=None):
+def list_products(conn, category_slug=None, query=None, *, available_only=True):
     sql = """
         SELECT p.*, c.slug AS category_slug, c.name AS category_name
         FROM products p
@@ -10,6 +10,8 @@ def list_products(conn, category_slug=None, query=None):
         WHERE 1 = 1
     """
     args = []
+    if available_only:
+        sql += " AND p.available = 1"
     if category_slug:
         sql += " AND c.slug = ?"
         args.append(category_slug)
@@ -27,7 +29,7 @@ def featured_products(conn):
         SELECT p.*, c.name AS category_name, c.slug AS category_slug
         FROM products p
         JOIN categories c ON c.id = p.category_id
-        WHERE p.featured = 1
+        WHERE p.featured = 1 AND p.available = 1
         ORDER BY p.sort_order, p.id
         """
     ).fetchall()

@@ -36,7 +36,12 @@ function Summary({ order }: { order: OrderPayload | null }) {
           </li>
         ))}
       </ul>
-      <p className="mt-4 text-sm">Total {order.totalLabel}</p>
+      <dl className="mt-4 space-y-1 text-sm">
+        <div className="flex justify-between gap-3"><dt>Sous-total</dt><dd className="tabular-nums">{order.subtotalLabel}</dd></div>
+        <div className="flex justify-between gap-3"><dt>Livraison</dt><dd className="tabular-nums">{order.deliveryLabel}</dd></div>
+        <div className="flex justify-between gap-3"><dt>Frais de carte</dt><dd className="tabular-nums">{order.cardFeeLabel || "0,00 €"}</dd></div>
+        <div className="flex justify-between gap-3 font-medium"><dt>Total</dt><dd className="tabular-nums">{order.totalLabel}</dd></div>
+      </dl>
       <p className="mt-2 text-sm text-ink-soft">{order.paymentLabel}</p>
       <Link className="mt-4 inline-block text-sm underline" to={`/commande/${order.ref}`}>Voir la commande</Link>
     </aside>
@@ -81,7 +86,7 @@ export function PaymentSuccess() {
         <>
           <p className="text-xs uppercase tracking-[0.16em] text-terracotta">Paiement confirmé</p>
           <h1 className="mt-3 font-display text-5xl leading-none">Commande encaissée</h1>
-          <p className="mt-4 text-sm">Stripe a confirmé le montant. La commande {ref} est enregistrée comme payée.</p>
+          <p className="mt-4 text-sm">La commande {ref} est payée.</p>
         </>
       ) : null}
       {state === "pending" ? (
